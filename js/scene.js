@@ -1,9 +1,10 @@
 // Renderer, camera, sky, lights and shared drawing helpers
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.5,2500);
-const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),q=x.createLinearGradient(0,0,0,256);q.addColorStop(0,'#3d3a78');q.addColorStop(.35,'#c56b86');q.addColorStop(.55,'#ffbd7a');q.addColorStop(1,'#d99a7c');x.fillStyle=q;x.fillRect(0,0,4,256)}
-scene.background=new THREE.CanvasTexture(sky);scene.fog=new THREE.Fog('#d99a7c',45,190);
-scene.add(new THREE.HemisphereLight('#aebcff','#5a2f38',.55));const rim=new THREE.DirectionalLight('#8a7bff',.3);rim.position.set(.7,.2,-.6);scene.add(rim);const sun=new THREE.DirectionalLight('#ffb865',.82);sun.position.set(-.7,.6,.35);scene.add(sun);
+// overcast-bright mountain daylight: haze fades far slopes towards the horizon colour
+const HAZE='#b9c6d0';scene.background=new THREE.Color(HAZE);scene.fog=new THREE.Fog(HAZE,70,900);
+scene.add(new THREE.HemisphereLight('#cfe0f2','#8a7d70',.62));const sun=new THREE.DirectionalLight('#fff1dc',.8);sun.position.set(-.55,.75,.3);scene.add(sun);
+function tex(name,wrap=true){const t=new THREE.TextureLoader().load(TEX[name]);if(wrap){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(2,ren.capabilities.getMaxAnisotropy())}return t}
 function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?74:58;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const ramp=new THREE.DataTexture(new Uint8Array([90,90,90,145,145,145,205,205,205,255,255,255]),4,1,THREE.RGBFormat);ramp.minFilter=ramp.magFilter=THREE.NearestFilter;ramp.needsUpdate=true;

@@ -1,10 +1,10 @@
 // Per-frame effects, camera and HUD
-const camPos=new THREE.Vector3(),dust=Array.from({length:26},()=>{const p=sprite('#e8b48c',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0;
+const camPos=new THREE.Vector3(),dust=Array.from({length:26},()=>{const p=sprite('#c9c0b2',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0;
 function fx(dt,y){spin+=v*dt/.47;for(const w of me.wheels)w.rotation.x=spin;for(const w of me.fronts)w.rotation.y=-steer*.4;
  const bumpy=Math.min(1,Math.abs(v)/6);me.riders.forEach((r,i)=>{r.position.y=1.45+Math.sin(spin*1.7+i*2)*.04*bumpy;r.rotation.z=-steer*.18*bumpy});
  dt0+=dt;if(state==='drive'&&Math.abs(v)>2&&dt0>.06){dt0=0;const p=dust[di++%dust.length];p.age=0;p.position.copy(world(S-1.7,L+(di%2?.85:-.85),.3))}
  for(const p of dust){p.age+=dt;const k=p.age/1.3;p.material.opacity=k<1?.45*(1-k):0;p.scale.setScalar(.6+k*2.4);p.position.y+=dt*.5}}
-const debris=Array.from({length:18},()=>{const m=add(stone,mat('#8d6250'));m.visible=false;m.age=9;return m});let dn=0,dc=0,look=0;
+const debris=Array.from({length:18},()=>{const m=add(stone,new THREE.MeshLambertMaterial({color:'#a39c94'}));m.visible=false;m.age=9;return m});let dn=0,dc=0,look=0;
 function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,slip?1:0):0;look+=(d-look)*Math.min(1,dt*3);
  dc+=dt;if(live&&d>.35&&Math.abs(v)>.4&&dc>.07){dc=0;const m=debris[dn++%debris.length];m.age=0;m.visible=true;m.position.copy(world(S+Math.random()*3-1,rightEdge(S),0));m.scale.setScalar(.08+Math.random()*.16);m.out=at(S).th;m.vy=0}
  for(const m of debris){if(!m.visible)continue;m.age+=dt;m.vy-=14*dt;m.position.y+=m.vy*dt;m.position.x-=Math.cos(m.out)*2*dt;m.position.z+=Math.sin(m.out)*2*dt;m.rotation.x+=dt*7;if(m.age>2.2)m.visible=false}
