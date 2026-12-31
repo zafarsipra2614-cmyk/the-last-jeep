@@ -5,7 +5,10 @@ function say(t,d=2){note=t;noteT=d}
 $('go').onclick=()=>{audio();$('go').blur();$('menu').style.display='none';reset();state='drive'};
 function over(title,line){state='over';$('h').textContent=title;$('p1').textContent=line;$('p2').textContent='';$('go').textContent='Drive again';setTimeout(()=>{$('menu').style.display='flex'},900)}
 const FALL_SHOT=2.7; // seconds
-const RUT=.74,KEYRATE=2.4,LOCK=.66; // LOCK: front wheel angle at full steering, in radians (38 degrees); keys wind on gradually, so a tap is a small turn
+// Steering help, the player's choice. bends: how much of each bend the jeep takes by itself. centre: how strongly it returns to the
+// middle when the wheel is let go. rescue: extra pull back onto the road when a wheel is over the edge. Hard has none at all.
+const HELP={Easy:{bends:.74,centre:1,rescue:1},Medium:{bends:.35,centre:0,rescue:.5},Hard:{bends:0,centre:0,rescue:0}};let help='Medium';
+const KEYRATE=2.4,LOCK=.66; // LOCK: front wheel angle at full steering, in radians (38 degrees); keys wind on gradually, so a tap is a small turn
 // Engine speed follows effort: road speed, throttle, and how steep the climb is. Display and sound only.
 const RPM={idle:800,red:4000,max:5000},BRAKE={cold:20,warn:300,fade:400,max:600};
 const slowing=()=>state==='drive'&&!fall&&Math.abs(v)>.1&&!!(key.B||(key.V&&v>0)||(key.G&&!key.V&&v<0));
@@ -31,9 +34,9 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  v=Math.max(-3,Math.min(10,v));
  const k=(at(S+1).th-at(S).th)*DROP,ds=v*Math.cos(psi)*dt;
  const lock=LOCK-.026*Math.abs(v);
- // the wheel ruts carry the jeep round part of each bend and pull it gently back to the middle; the driver must do the rest
- const ruts=inBay(S)?0:1,hold=ruts*Math.max(0,1-1.4*Math.abs(steer))*Math.min(1,Math.abs(v)/2);
- psi+=v*Math.tan(steer*lock)/2.6*dt+k*ds*(1-RUT*ruts);
+ // with help on, the wheel ruts carry the jeep round part of each bend and pull it gently back to the middle
+ const ruts=inBay(S)?0:1,hold=HELP[help].centre*ruts*Math.max(0,1-1.4*Math.abs(steer))*Math.min(1,Math.abs(v)/2);
+ psi+=v*Math.tan(steer*lock)/2.6*dt+k*ds*(1-HELP[help].bends*ruts);
  psi-=(psi*2.2*Math.sign(v||1)+(L-.05)*.65*Math.sign(v||1))*hold*dt;
  psi=Math.max(-1.2,Math.min(1.2,psi));
  S=Math.max(0,S+ds);L+=v*Math.sin(psi)*dt;
@@ -43,7 +46,7 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  if(L<wall){const into=-v*Math.sin(psi);if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1}
   else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
  hit-=dt;
- if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt;panic+=16*dt;L+=(steer<-.1?steer*2.2:.22)*dt;if(steer<-.1)psi=Math.min(psi,0);
+ if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt;panic+=16*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:.22)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
   if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! Keep your '+(DROP<0?'left':'right')+' wheels on the track.',FALL_SHOT)}}else slip=0;
  // passengers only panic near the edge
  danger=Math.max(0,Math.min(1,(L-(edge-.55))/.55));

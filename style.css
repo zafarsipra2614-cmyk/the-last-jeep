@@ -39,3 +39,14 @@ canvas{display:block}
 /* small phones: keep REV off the steering pad, and Graphics off GAS */
 @media (max-width:379px){#pad{width:150px}#knob{left:44px}#V{width:62px;height:62px;right:92px}}
 @media (orientation:landscape) and (max-height:345px){#gfx{top:104px;right:100px}}
+/* difficulty: three choices on the menu, one small button while driving */
+#levels{display:flex;gap:8px;margin-top:14px}#levels button{min-width:88px;min-height:44px;border:2px solid #fff6;border-radius:22px;background:#0006;color:#fff;font:700 15px system-ui}
+#levels button[aria-pressed=true]{background:#ffe45c;border-color:#ffe45c;color:#1a0f1a}#levels button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#menu #levelText{font-size:14px;min-height:2.9em}#menu #go{margin-top:8px}
+#lvl{position:fixed;left:84px;top:104px;padding:6px 12px;border:1px solid #fff8;border-radius:20px;background:#0006;color:#fff;font:700 12px system-ui}
+@media (max-height:520px){#levels{margin-top:8px}#menu #levelText{min-height:0}}
+#lvl{border-radius:14px;padding:6px 10px;z-index:3}
+/* menu: centred when it fits, scrolls from the title when it does not */
+#menu{justify-content:flex-start}#menu>*{flex-shrink:0}#menu h1{margin-top:auto}#menu #credit{margin-bottom:auto}
+@media (max-width:379px) and (orientation:portrait){#menu{padding:14px 18px}#menu h1{font-size:28px;margin-bottom:4px}#menu p{font-size:14px;line-height:1.35}#menu #credit{font-size:10px;margin-top:10px}#menu #levelText{min-height:0}}
+@media (max-height:345px){#menu{padding-top:8px}#menu h1{font-size:22px;margin-bottom:0}#menu p{font-size:12.5px;line-height:1.3;margin:3px 0}#menu #levelText{font-size:12.5px}#menu #go{padding:10px 34px}}
