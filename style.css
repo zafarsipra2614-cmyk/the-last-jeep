@@ -1,0 +1,18 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#d99a7c;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:10px 14px;background:linear-gradient(#000a,#0000);font-weight:700;font-size:15px}
+#row{display:flex;justify-content:space-between}
+#bar{height:8px;background:#ffffff40;border-radius:4px;margin-top:6px}#fill{height:100%;width:0;background:#ff6b5e;border-radius:4px}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 48%,#24082688)}
+#say{position:fixed;top:66px;left:10px;right:10px;text-align:center;font-weight:800;font-size:19px;text-shadow:0 2px 4px #000}
+.lit{box-shadow:0 0 18px 4px currentColor}
+#pad{position:fixed;left:12px;bottom:20px;width:184px;height:84px;border-radius:42px;border:2px solid #fff9;background:#0006;touch-action:none}
+#knob{position:absolute;left:61px;top:11px;width:58px;height:58px;border-radius:50%;background:#fffc;color:#24121c;font:800 18px/58px system-ui;text-align:center;pointer-events:none}
+#danger{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 40% 50%,#0000 30%,#c4000f)}
+#snd{position:fixed;right:10px;top:104px;padding:6px 10px;border:1px solid #fff8;border-radius:14px;background:#0006;color:#fff;font:700 12px system-ui;z-index:3}
+.b{position:fixed;width:74px;height:74px;border-radius:50%;border:2px solid #fff9;background:#0006;color:#fff;font:800 20px system-ui;touch-action:none}
+#G{right:12px;bottom:112px;background:#1f9d55cc}#B{right:12px;bottom:20px;font-size:14px;background:#b3261ecc;color:#fff}#V{right:96px;bottom:20px;font-size:14px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#1a0f1acc;padding:24px;z-index:2}
+#menu h1{margin:0 0 8px;color:#ffe45c;font-size:34px}#menu p{margin:6px 0;max-width:330px;line-height:1.45}
+#go{margin-top:18px;padding:14px 34px;border:0;border-radius:30px;background:#1f9d55;color:#fff;font:800 18px system-ui}
+#fps{position:fixed;left:10px;top:104px;padding:6px 10px;border-radius:14px;background:#0006;font:700 12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
