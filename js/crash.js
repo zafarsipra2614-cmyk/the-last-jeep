@@ -105,7 +105,7 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
   // bigger or later hits shake something else loose as well
   if(speed>5.5||hits>4){const left=LOOSE.filter(n=>!gone[n]&&(n!=='frame'||gone.roof));if(left.length>3)tear(hits>2&&!gone.roof?'roof':left[R()*left.length|0]);const on=[0,1,2,3].filter(i=>!gone['w'+i]);if(on.length>2&&hits>3)wheelOff(on[R()*on.length|0])}
   for(const n in ready)if(hits>3)dent(n,2);
-  if(engine&&(hits>1||speed>6)){engine=false;sound.shouts(false)}}
+  if(engine&&(hits>1||speed>6)){engine=false}}
  // ---------- one step for everything loose ----------
  function fly(a,dt,r,bounce){a.t+=dt;a.v.y-=9.81*dt;a.p.addScaledVector(a.v,dt);const sp=a.w.length();if(sp>.01){dq.setFromAxisAngle(w1.copy(a.w).multiplyScalar(1/sp),sp*dt);a.q.premultiply(dq).normalize()}
   const pen=ground(a.p.x,a.p.y,a.p.z,a.st,nn)+r;if(pen>0){a.p.addScaledVector(nn,Math.min(pen,.6));const vn=a.v.dot(nn);const grip=clamp((a.t-2.2)/2.5,0,1);if(vn<0){a.v.addScaledVector(nn,-vn*(1+(vn<-1.5?bounce*(1-grip):0)));a.v.multiplyScalar(1-Math.min(.9,(.10+grip*.5)*Math.min(1,dt*60*.6)));a.w.multiplyScalar(.82-grip*.3)}return-vn}return 0}

@@ -14,7 +14,7 @@ function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,sl
  $('B').classList.toggle('lit',!!key.B);$('V').classList.toggle('lit',reversing);
  $('knob').style.transform='translateX('+steer*DROP*58+'px)';
  $('danger').style.opacity=d*(.20+.12*Math.sin(time*9));
- if(ac){engine.update(dt);leaves.set(fall?0:.5)}}
+ hear(dt)}
 const UP=new THREE.Vector3(0,1,0),SIDE=new THREE.Vector3(1,0,0),FWD=new THREE.Vector3(0,0,1),qTo=new THREE.Quaternion(),qA=new THREE.Quaternion();
 // springs: the body pitches under braking, rolls in bends and jolts over stones while each wheel follows the ground
 const ride={pitch:0,roll:0,lift:0,vp:0,vr:0,vl:0,lastV:0,acc:0},bumpAt=(s,l)=>(noise(s*1.9,l*4)*.6+noise(s*4.7,l*9)*.4);

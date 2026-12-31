@@ -3,7 +3,7 @@
 // with small differences between cylinders. A recording takes over when SOUNDS has an entry with the same name (see AUDIO_FILES.md).
 const TURBO=false; // this jeep has none, so there is no whistle
 const LOOPS=[['idle',800,30],['low',1350,34],['mid',2200,46],['high',3500,60]]; // name, engine speed, engine cycles in the loop
-const engine=(()=>{const SR=24000,TAU=Math.PI*2,data={},SOUNDS=window.SOUNDS||{};
+const engine=(()=>{const SR=24000,TAU=Math.PI*2,data={};
  // ---------- building the placeholder sounds ----------
  // strike a resonance: a short push into a ringing filter. The end of a loop wraps to its start, so there is no seam
  function ring(d,at,f,decay,amp,push,noisy){const N=d.length,r=Math.exp(-1/(SR*decay)),a=2*r*Math.cos(TAU*f/SR),b=r*r,n=Math.min(N,push+SR*decay*6|0),k=amp*Math.sin(TAU*f/SR)*(noisy?1:2.2/push);let y1=0,y2=0,j=((at|0)%N+N)%N;
@@ -58,13 +58,13 @@ const engine=(()=>{const SR=24000,TAU=Math.PI*2,data={},SOUNDS=window.SOUNDS||{}
   body.connect(out);out.connect(boom);boom.connect(cab);cab.connect(mix.engine);
   // slow heavy shudder, only heard when the engine is close to stalling
   shake=ac.createOscillator();shake.frequency.value=8.5;shakeG=ac.createGain();shakeG.gain.value=0;shake.connect(shakeG);shakeG.connect(body.gain);shake.start();
-  layers=[];for(const[name,rpm]of LOOPS)for(const pull of[0,1]){const key=pull?name+'_load':name==='idle'?'idle':name+'_coast',s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(key);s.loop=true;g.gain.value=0;s.connect(g);g.connect(body);s.start(0,Math.random()*s.buffer.duration);layers.push({rpm,pull,s,g,own:rpm,seed:layers.length*17})}
+  layers=[];for(const[name,rpm]of LOOPS)for(const pull of[0,1]){const key=pull?name+'_load':name==='idle'?'idle':name+'_coast',s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(key);s.loop=true;g.gain.value=0;s.connect(g);g.connect(body);s.start(0,Math.random()*s.buffer.duration);layers.push({key,rpm,pull,s,g,own:rpm,seed:layers.length*17})}
   if(TURBO){const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.connect(g);g.connect(body);o.start();whistle={o,g}}
-  // recordings, when there are any: {name:{src:'data:…', rpm:1400}}
-  for(const n in SOUNDS){const i=LOOPS.findIndex(L=>n===L[0]||n===L[0]+'_coast'||n===L[0]+'_load');fetch(SOUNDS[n].src).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(b=>{buffers[n]=b;if(i<0)return;const l=layers[i*2+ +n.endsWith('_load')];l.s.stop();const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.connect(l.g);s.start();l.s=s;l.own=SOUNDS[n].rpm||l.rpm}).catch(()=>{})}}
+  // recordings, when there are any: engine_idle, engine_mid_load and so on, each with the engine speed it was recorded at
+  for(const n in SOUNDS){if(!n.startsWith('engine_'))continue;const m=n.slice(7),i=layers.findIndex(l=>l.key===m);decode(n).then(b=>{buffers[m]=b;if(i<0)return;const l=layers[i],s=ac.createBufferSource();l.s.stop();s.buffer=b;s.loop=true;s.connect(l.g);s.start();l.s=s;l.own=SOUNDS[n].rpm||l.rpm}).catch(()=>{})}}
  const once=(name,level,skip=0)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(name);g.gain.value=level;s.connect(g);g.connect(boom);s.start(0,skip)};
  const set=(p,v,t=.05)=>p.setTargetAtTime(v,ac.currentTime,t);
- return{get load(){return load},get strain(){return strain},get on(){return on},
+ return{sample(){if(on)return;if(!layers)build();once('start',.74)},get load(){return load},get strain(){return strain},get on(){return on},
   update(dt){if(!layers)build();clock+=dt;
    const falling=!!fall,run=state==='drive'&&!(falling&&(crash.hits>1||crash.phase==='rest'||crash.phase==='fade'));
    if(run!==on){on=run;if(on){once('start',.74);rise=-1.95;turn=900;out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.02)}else if(state!=='menu'){once('stop',falling?.55:.9);set(out.gain,0,.05)}}
