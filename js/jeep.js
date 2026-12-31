@@ -1,18 +1,17 @@
 // Jeep model (old canvas-top hill jeep), the jeeps and the finish banner
 // Parts are merged by material, so a whole jeep body is only a few draw calls.
-const paintMat=surface({vertexColors:true,roughness:.42},{rim:.16});
-const mattMat=surface({vertexColors:true,roughness:.8},{rim:.18});
-const clothMat=surface({vertexColors:true,roughness:.95},{sss:.55,glow:'#ffd9a0',rim:.12}),skinMat=surface({vertexColors:true,roughness:.7},{sss:.4,rim:.15});
+// Road dirt: dried mud thrown up from the wheels, dust in streaks, and dull patches in the polish
+const dirt=(sh,amount)=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vO;float mud;'+NOISE.split('float fbm')[0]).replace('#include <map_fragment>',`#include <map_fragment>
+ mud=clamp(smoothstep(1.05,.5,vO.y+(vnoise(vO*5.)-.5)*.5)*.95+smoothstep(.6,.95,vnoise(vec3(vO.x*7.,vO.y*1.6,vO.z*7.)))*.35+(vnoise(vO*23.)-.45)*.25,0.,1.)*${amount};`).replace('#include <color_fragment>',`#include <color_fragment>
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.175,.12)*(.7+.6*vnoise(vO*31.)),mud);`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,min(1.,mud*1.5));')};
+const paintMat=surface({vertexColors:true,roughness:.24,metalness:.35,envMapIntensity:1.3},{rim:.2,patch(sh){dirt(sh,'.72')}});const mattMat=surface({vertexColors:true,roughness:.75},{rim:.12,patch(sh){dirt(sh,'.7 /* matt */')}});
+// canvas: woven, sagging and creased, with light coming through it
+const clothMat=surface({vertexColors:true,roughness:.95},{sss:.35,glow:'#ffd9a0',rim:.1,patch(sh){dirt(sh,'.8');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ {vec3 q=vec3(vO.x*4.+vO.y*2.,vO.y*7.,vO.z*3.5);float e=.05,a=vnoise(q);normal=normalize(normal+(vec3(vnoise(q+vec3(e,0,0)),vnoise(q+vec3(0,e,0)),vnoise(q+vec3(0,0,e)))-a)*7.*vec3(.6,.8,.6));}`)}});
+const skinMat=surface({vertexColors:true,roughness:.7},{sss:.4,rim:.15});
+const smokedMat=surface({color:'#1c2124',transparent:true,opacity:.62,roughness:.12,depthWrite:false,fog:false,envMapIntensity:1.6});
 const glassMat=surface({color:'#a9c0c8',transparent:true,opacity:.22,roughness:.05,depthWrite:false,fog:false});
-// collects shapes, then builds one mesh; dust settles on the lower parts
-function kit(dusty=true){const pos=[],nor=[],col=[],c=new THREE.Color(),d=new THREE.Color('#a89c8a'),q=new THREE.Color();
- const k={put(geo,color,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz));m.setPosition(x,y,z);
-   const g=(geo.index?geo.toNonIndexed():geo.clone()).applyMatrix4(m),p=g.attributes.position,n=g.attributes.normal;c.set(color);
-   for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));q.copy(c);if(dusty)q.lerp(d,Math.max(.04,Math.min(.6,(1.15-p.getY(i))*.9)));q.convertSRGBToLinear();col.push(q.r,q.g,q.b)}return k},
-  box(w,h,l,color,x,y,z,rx,ry,rz){return k.put(new THREE.BoxGeometry(w,h,l),color,x,y,z,rx,ry,rz)},
-  rod(a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),D=B.clone().sub(A),g=new THREE.CylinderGeometry(r,r,D.length(),6);
-   g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize())));return k.put(g,color,...A.add(B).multiplyScalar(.5).toArray())},
-  geo(){const g=new THREE.BufferGeometry();for(const[n,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,3));return g}};return k}
 // a flat side profile (length, height) given thickness across the jeep, centred on x
 function side(points,thick,arch){const s=new THREE.Shape();points.forEach(([z,y],i)=>i?s.lineTo(z,y):s.moveTo(z,y));if(arch)arch(s);
  const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:false,curveSegments:8});g.translate(0,0,-thick/2);g.rotateY(-Math.PI/2);return g}
@@ -30,7 +29,7 @@ function rider(shirt,cap){const k=kit(false),skin='#a87350';
  if(cap){k.put(new THREE.CylinderGeometry(.15,.16,.06,12),'#c9b48e',0,.55,0);k.put(new THREE.CylinderGeometry(.125,.15,.05,12),'#d8c6a4',0,.6,0)}
  else{const hair=new THREE.SphereGeometry(.148,12,7,0,7,0,1.5);hair.scale(.95,1.1,1);k.put(hair,'#1f1815',0,.49,-.015)}
  return k.geo().translate(0,-.13,0)}
-function jeep(color,number,cloth='#a39878'){const g=new THREE.Group();g.wheels=[];g.brake=[];g.rev=[];g.fronts=[];g.riders=[];
+function jeep(color,number,cloth='#a39878'){const g=new THREE.Group(),b=new THREE.Group();g.body=b;g.add(b);g.wheels=[];g.brake=[];g.rev=[];g.glow=[];g.fronts=[];g.riders=[];
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(4,6),new THREE.MeshBasicMaterial({map:soft('rgba(12,10,9,.95)','rgba(20,18,16,0)'),transparent:true,depthWrite:false,fog:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.08;g.add(sh);
  const p=kit(),m=kit(),cl=kit(),BLK='#262524',MET='#55524c',IN='#3b3833';
  // painted body: tub sides with a low door opening and wheel arch, floor, tailgate
@@ -44,11 +43,11 @@ function jeep(color,number,cloth='#a39878'){const g=new THREE.Group();g.wheels=[
  const hood=new THREE.BoxGeometry(1.36,.36,1.1,6,1,1),hp=hood.attributes.position;for(let i=0;i<hp.count;i++){const f=(hp.getZ(i)+.55)/1.1,x=hp.getX(i);hp.setX(i,x*(1-.2*f));if(hp.getY(i)>0)hp.setY(i,.18+.06*(1-(x/.68)**2)-.05*f)}hood.computeVertexNormals();
  p.put(hood,color,0,1.15,1.08);p.box(1.14,.56,.06,color,0,1.02,1.65);
  for(const x of[-.3,.3])m.box(.03,.04,.12,MET,x,1.36,1.5);m.box(.9,.62,.9,BLK,0,.82,1.1);
- for(let i=-3;i<=3;i++)m.box(.055,.36,.03,'#12110f',i*.095,1.05,1.675);
+ for(let i=-3;i<=3;i++){m.box(.055,.36,.03,'#0c0c0b',i*.085,1.05,1.675);if(i<3)m.box(.014,.38,.04,'#b9b6ad',(i+.5)*.085,1.05,1.685)}
  // frame, bumpers, tow hooks, steps, mud flaps
  for(const x of[-.42,.42])m.box(.12,.14,3.5,BLK,x,.6,0);m.box(1.5,.04,2.2,IN,0,.68,-.55);
  for(const z of[-1.05,1.05])m.rod([-.85,.47,z],[.85,.47,z],.06,BLK);
- m.box(1.85,.16,.1,BLK,0,.66,1.88);for(const x of[-.45,.45]){m.box(.1,.12,.25,BLK,x,.66,1.75);m.box(.07,.1,.1,'#8a3a28',x,.78,1.88)}
+ m.box(1.9,.2,.13,BLK,0,.66,1.88);for(const x of[-.34,.34])m.rod([x,.74,1.93],[x,1.02,1.93],.028,BLK);m.rod([-.34,1.02,1.93],[.34,1.02,1.93],.028,BLK);for(const x of[-.45,.45]){m.box(.1,.12,.25,BLK,x,.66,1.75);m.box(.07,.1,.1,'#8a3a28',x,.78,1.88)}
  m.box(1.7,.14,.1,BLK,0,.62,-1.82);for(const x of[-.95,.95])m.box(.36,.5,.025,'#1c1b1a',x,.6,-1.62);
  for(const x of[-.86,.86])m.box(.2,.05,.72,MET,x,.58,-.05);
  // cabin: dash, steering wheel on the right-hand side, seats
@@ -65,26 +64,44 @@ function jeep(color,number,cloth='#a39878'){const g=new THREE.Group();g.wheels=[
   for(let j=0;j<nz;j++)for(let i=0;i<row-1;i++){const a=j*row+i,b=a+row;idx.push(a,b,a+1,b,b+1,a+1)}
   const top=new THREE.BufferGeometry();top.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));top.setIndex(idx);top.computeVertexNormals();cl.put(top,cloth)}
  m.box(1.5,.02,2.05,'#5c5442',0,2.0,-.6);
- const seam='#6f6753'; {const back=new THREE.Shape();back.moveTo(-.81,1.92);back.lineTo(.81,1.92);back.lineTo(.81,2.03);for(let i=8;i>=0;i--){const u=i/4-1;back.lineTo(u*.78,2.1+.09*(1-u*u))}back.lineTo(-.81,2.03);cl.put(new THREE.ExtrudeGeometry(back,{depth:.02,bevelEnabled:false}),cloth,0,0,-1.705)}for(const x of[-.66,.66])cl.box(.3,.74,.025,cloth,x,1.68,-1.68);for(const x of[-.79,.79])cl.box(.02,.74,.34,cloth,x,1.68,-1.52);
- m.put(new THREE.CylinderGeometry(.065,.065,1.04,10),seam,0,1.92,-1.72,0,0,Math.PI/2);for(const x of[-.32,.32])m.box(.04,.17,.15,'#4a4234',x,1.92,-1.72);
+ const seam='#6f6753'; const hole=(sh,x,y,w,h,r=.06)=>{const p=new THREE.Path();p.moveTo(x+r,y);p.lineTo(x+w-r,y);p.quadraticCurveTo(x+w,y,x+w,y+r);p.lineTo(x+w,y+h-r);p.quadraticCurveTo(x+w,y+h,x+w-r,y+h);p.lineTo(x+r,y+h);p.quadraticCurveTo(x,y+h,x,y+h-r);p.lineTo(x,y+r);p.quadraticCurveTo(x,y,x+r,y);sh.holes.push(p)};
+ {const back=new THREE.Shape();back.moveTo(-.81,1.27);back.lineTo(.81,1.27);back.lineTo(.81,2.03);for(let i=8;i>=0;i--){const u=i/4-1;back.lineTo(u*.78,2.1+.09*(1-u*u))}back.lineTo(-.81,2.03);hole(back,-.5,1.52,1,.42);cl.put(new THREE.ExtrudeGeometry(back,{depth:.02,bevelEnabled:false}),cloth,0,0,-1.72);
+  const flank=new THREE.Shape();flank.moveTo(-1.7,1.27);flank.lineTo(-.5,1.27);flank.lineTo(-.42,2.03);flank.lineTo(-1.7,2.03);hole(flank,-1.5,1.5,.82,.38);const fg=new THREE.ExtrudeGeometry(flank,{depth:.015,bevelEnabled:false});fg.rotateY(-Math.PI/2);cl.put(fg,cloth,.815);cl.put(fg,cloth,-.8);
+  // stitched window borders and straps
+  for(const y of[1.5,1.96])m.box(1.06,.025,.012,'#7a6a4c',0,y,-1.728);for(const x of[-.52,.52])m.box(.025,.47,.012,'#7a6a4c',x,1.73,-1.728);for(const x of[-.7,.7]){m.box(.035,.68,.014,'#5d5038',x,1.62,-1.73);m.box(.055,.04,.02,'#8d8a80',x,1.42,-1.735)}m.box(1.64,.05,.03,'#5d5038',0,1.29,-1.725)}
+ for(const[w,h,x,y,z,r]of[[1,.42,0,1.73,-1.712,0],[.82,.38,.808,1.69,-1.09,Math.PI/2],[.82,.38,-.808,1.69,-1.09,Math.PI/2]]){const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),smokedMat);q.position.set(x,y,z);q.rotation.y=r;b.add(q)}
  // rear details: spare wheel, jerry can, lamp housings; mirrors
- m.box(.3,.3,.1,BLK,.22,1.02,-1.74);m.box(.26,.36,.14,'#4d5a3c',-.52,1.23,-1.79);m.box(.1,.04,.05,BLK,-.52,1.43,-1.79);
+ m.box(.3,.3,.14,BLK,.08,1.0,-1.76);m.box(.5,.1,.18,MET,0,.6,-1.92);m.box(.09,.09,.16,'#8a3a28',0,.62,-2.02);
+ // bar of spot lamps, winch, aerial and roof lashings
+ m.box(1.2,.07,.07,BLK,0,2.1,.5);for(const x of[-.42,-.14,.14,.42]){m.put(new THREE.CylinderGeometry(.085,.07,.09,14),BLK,x,2.19,.52,Math.PI/2);m.put(new THREE.CylinderGeometry(.072,.072,.012,14),'#e6e2d2',x,2.19,.57,Math.PI/2)}
+ m.put(new THREE.CylinderGeometry(.075,.075,.42,12),'#77716a',0,.8,1.86,0,0,Math.PI/2);m.rod([.8,1.1,1.45],[.92,2.35,1.3],.008,BLK);
  for(const x of[-.86,.86]){m.rod([x*.86,1.45,.54],[x*1.12,1.6,.5],.012,BLK);m.box(.15,.2,.03,BLK,x*1.16,1.62,.5)}
- for(const x of[-.44,.44]){m.put(new THREE.CylinderGeometry(.125,.125,.06,16),MET,x,1.13,1.68,Math.PI/2);m.put(new THREE.SphereGeometry(.055,8,6),'#c9782c',x*2.1,1.12,1.6)}
- g.add(new THREE.Mesh(p.geo(),paintMat),new THREE.Mesh(m.geo(),mattMat),new THREE.Mesh(cl.geo(),clothMat));
- const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.7),glassMat);glass.position.set(0,1.69,.487);glass.rotation.x=-.19;g.add(glass);
- const pm=plate(number);for(const[x,y,z,r]of[[-.52,.8,-1.72,Math.PI],[0,.66,1.935,0]]){const q=new THREE.Mesh(new THREE.PlaneGeometry(.42,.15),pm);q.position.set(x,y,z);q.rotation.y=r;g.add(q)}
- const spare=new THREE.Mesh(wheelGeo,mattMat);spare.position.set(.22,1.05,-1.9);spare.rotation.y=Math.PI/2;spare.scale.setScalar(.88);g.add(spare);
- const lens=new THREE.MeshBasicMaterial({color:new THREE.Color(5,4.3,3.1)});for(const x of[-.44,.44]){const l=new THREE.Mesh(new THREE.CircleGeometry(.105,16),lens);l.position.set(x,1.13,1.715);g.add(l);sprite('#fff0c4',.18,.5,.5,new THREE.Vector3(x,1.13,1.78),g)}
+ for(const x of[-.44,.44]){m.box(.27,.23,.06,'#a9a69d',x,1.13,1.685);m.box(.23,.19,.07,'#17181a',x,1.13,1.685);m.put(new THREE.SphereGeometry(.055,8,6),'#c9782c',x*2.1,1.12,1.6)}
+ b.add(new THREE.Mesh(p.geo(),paintMat),new THREE.Mesh(m.geo(),mattMat),new THREE.Mesh(cl.geo(),clothMat));
+ const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.7),glassMat);glass.position.set(0,1.69,.487);glass.rotation.x=-.19;b.add(glass);
+ const pm=plate(number);for(const[x,y,z,r]of[[-.5,.86,-1.72,Math.PI],[0,.66,1.955,0]]){const q=new THREE.Mesh(new THREE.PlaneGeometry(.42,.15),pm);q.position.set(x,y,z);q.rotation.y=r;b.add(q)}
+ const spare=new THREE.Mesh(wheelGeo,mattMat);spare.position.set(.08,1.08,-1.93);spare.rotation.y=Math.PI/2;spare.scale.setScalar(.88);b.add(spare);
+ const lens=new THREE.MeshBasicMaterial({color:new THREE.Color(5,4.3,3.1)});for(const x of[-.44,.44]){const l=new THREE.Mesh(new THREE.PlaneGeometry(.2,.16),lens);l.position.set(x,1.13,1.726);b.add(l);g.glow.push(sprite('#fff0c4',.18,.5,.5,new THREE.Vector3(x,1.13,1.78),b))}
  // working brake and reverse lights
- for(const x of[-1,1]){const lamp=(w,h,c,lx,ly,glow,size,list)=>{const l=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),new THREE.MeshBasicMaterial({color:lin(c)}));l.position.set(lx,ly,-1.73);g.add(l);
-   list.push([l.material,sprite(glow,0,size,size,new THREE.Vector3(lx,ly,-1.84),g,{blending:THREE.AdditiveBlending}).material])};
+ for(const x of[-1,1]){const lamp=(w,h,c,lx,ly,glow,size,list)=>{const l=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),new THREE.MeshBasicMaterial({color:lin(c)}));l.position.set(lx,ly,-1.73);b.add(l);
+   list.push([l.material,sprite(glow,0,size,size,new THREE.Vector3(lx,ly,-1.84),b,{blending:THREE.AdditiveBlending}).material])};
   lamp(.13,.17,'#5a1512',x*.86,1.2,'#ff2010',1.2,g.brake);lamp(.13,.1,'#8d8a88',x*.86,1.05,'#f4f8ff',1,g.rev)}
- for(const[x,z,c,cap]of[[-.4,-.15,'#8c98a3',1],[.4,-.15,'#a8483f',0],[-.12,-1,'#3f7f7a',0]]){const r=new THREE.Mesh(rider(c,cap),skinMat);r.position.set(x,1.45,z);g.add(r);g.riders.push(r)}
+ for(const[x,z,c,cap]of[[-.4,-.15,'#8c98a3',1],[.4,-.15,'#a8483f',0],[-.12,-1,'#3f7f7a',0]]){const r=new THREE.Mesh(rider(c,cap),skinMat);r.position.set(x,1.45,z);b.add(r);g.riders.push(r)}
  for(const x of[-.95,.95])for(const z of[1.05,-1.05]){const k=new THREE.Mesh(wheelGeo,mattMat);k.position.set(x,.47,z);k.rotation.order='YXZ';g.add(k);g.wheels.push(k);if(z>0)g.fronts.push(k)}
- g.rotation.order='YXZ';g.traverse(o=>{if(o.isMesh&&o.material!==glassMat&&!o.material.transparent)o.castShadow=o.receiveShadow=true});g.children.forEach(o=>{if(o.material===clothMat)o.castShadow=false});scene.add(g);return g}
-const me=jeep('#dd9a16','GLT 4471'),other=jeep('#b3221c','GLT 1208','#b0a58a');
+ g.rotation.order='YXZ';g.traverse(o=>{if(o.isMesh&&o.material!==glassMat&&!o.material.transparent)o.castShadow=o.receiveShadow=true});b.children.forEach(o=>{if(o.material===clothMat)o.castShadow=false});
+ // headlight beams in the dusty air, and their pool of light on the road
+ for(const x of[-.44,.44]){const c=new THREE.Mesh(beamGeo,beamMat);c.position.set(x,1.12,1.75);b.add(c)}const pool=new THREE.Mesh(new THREE.PlaneGeometry(4.2,7.5),poolMat);pool.rotation.x=-Math.PI/2;pool.position.set(0,.13,6);g.add(pool);
+ // a pennant on the drop-side aerial, flying in the wind (see render.js)
+ {const f=new THREE.PlaneGeometry(.42,.24,8,1);f.translate(-.21,0,0);g.flag=new THREE.Mesh(f,flagMat);g.flag.position.set(.92,2.2,1.31);g.flag.rotation.y=-Math.PI/2;b.add(g.flag)}
+scene.add(g);return g}
+const beamGeo=(()=>{const g=new THREE.CylinderGeometry(.09,1.05,7,18,6,true);g.rotateX(-Math.PI/2);g.translate(0,0,3.5);const p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const z=p.getZ(i),k=Math.pow(1-z/7,1.6);p.setY(i,p.getY(i)-z*.1);c.push(k,k*.9,k*.68)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return g})();
+// beams fade towards their outline, so they read as lit dust and not as solid cones
+const beamMat=new THREE.ShaderMaterial({transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,vertexShader:'attribute vec3 color;varying vec3 vC,vN,vV;void main(){vC=color;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 vC,vN,vV;void main(){float e=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(vC*pow(e,2.5)*.11,1.);}'});
+const poolMat=new THREE.MeshBasicMaterial({map:soft('rgba(255,226,170,.55)','rgba(255,226,170,0)'),transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+const flagMat=(()=>{const t=document.createElement('canvas');t.width=64;t.height=36;const x=t.getContext('2d');x.fillStyle='#0b6b38';x.fillRect(0,0,64,36);x.fillStyle='#f2f2ee';x.fillRect(48,0,16,36);const q=new THREE.CanvasTexture(t);q.encoding=THREE.sRGBEncoding;return surface({map:q,roughness:.9},{sss:.5,glow:'#ffffff'})})();
+const me=jeep('#093a37','GLT 4471','#a59678'),other=jeep('#8f1712','GLT 1208','#b9b2a2');
 // a blue jeep already parked past the finish line
-{const p=jeep('#1f3fa0','GLT 3056','#6d6a58');p.position.copy(world(END+9,-2));p.rotation.set(-Math.atan(.11),at(END+9).th-.06,0)}
-const flag=add(new THREE.BoxGeometry(6.6,.7,.15),mat('#ffe45c'),world(END,0,4));flag.rotation.y=at(END).th;
-for(const l of[-3.1,3.1])add(new THREE.BoxGeometry(.2,4.2,.2),mat('#5a3a22'),world(END,l,2.1));
+{const p=jeep('#1f3fa0','GLT 3056','#6d6a58');p.position.copy(world(END+10,-3.9));p.rotation.set(-at(END+10).g,at(END+10).th,0)}
+// finish banner, slung between two poles
+{const G=new THREE.Group();G.position.copy(world(END,.05));G.rotation.y=at(END).th;scene.add(G);const w=2.95;for(const x of[-w/2,w/2]){const p=add(new THREE.CylinderGeometry(.06,.08,4.4,8),mat('#5a4030'),new THREE.Vector3(x,2,0),G);p.castShadow=true}
+ const b=add(new THREE.PlaneGeometry(w,.62,12,2),mat('#c9a227',{flatShading:false}),new THREE.Vector3(0,3.7,0),G);const p=b.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)-.12*(1-(p.getX(i)*2/w)**2));b.castShadow=true}

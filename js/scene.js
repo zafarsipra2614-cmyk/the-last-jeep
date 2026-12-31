@@ -2,9 +2,10 @@
 const ren=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.82;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.info.autoReset=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.5,2500);
-const SUN=new THREE.Vector3(-.53,.4,.75).normalize(),glsl3=v=>`vec3(${v.toArray().map(x=>x.toFixed(4)).join()})`;
+// low sun ahead of the jeep and out over the gorge, worked out from the real heading of the road
+const SUN=(()=>{const a=road[60],b=road[540],f=Math.atan2(b.x-a.x,b.z-a.z)-DROP*.62;return new THREE.Vector3(Math.sin(f)*.86,.47,Math.cos(f)*.86).normalize()})(),glsl3=v=>`vec3(${v.toArray().map(x=>x.toFixed(4)).join()})`;
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
-const sun=new THREE.DirectionalLight('#ffe6c8',2.0);sun.position.copy(SUN).multiplyScalar(70);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight('#ffdfba',2.15);sun.position.copy(SUN).multiplyScalar(70);scene.add(sun,sun.target);
 sun.shadow.camera.left=sun.shadow.camera.bottom=-42;sun.shadow.camera.right=sun.shadow.camera.top=42;sun.shadow.camera.near=5;sun.shadow.camera.far=190;sun.shadow.bias=-.0012;sun.shadow.normalBias=.14;sun.shadow.radius=2.2;
 // Haze replaces the stock fog in every material: thin air that scatters blue more than red, thicker mist low in the
 // gorge, and a warm glow towards the sun. Opaque surfaces also write distance into alpha for the later passes.
@@ -14,14 +15,14 @@ scene.fog=new THREE.Fog('#ffffff',1,1000);
  C.fog_vertex='#ifdef USE_FOG\nvFogV=mvPosition.xyz*mat3(viewMatrix);vFogW=vFogV-viewMatrix[3].xyz*mat3(viewMatrix);\n#endif';
  C.fog_pars_fragment=`#ifdef USE_FOG
  varying vec3 vFogW,vFogV;
- vec3 haze(vec3 c){float d=length(vFogV);vec3 r=vFogV/max(d,.001);float y=clamp(vFogV.y/18.,-6.,20.);y=abs(y)<.01?.01:y;
-  float od=.00085*d+.00016*d*(1.-exp(-y))/y;vec3 T=exp(-od*vec3(.72,.95,1.3));
-  float m=max(dot(r,${glsl3(SUN)}),0.);vec3 glow=vec3(.40,.50,.62)+vec3(1.,.74,.46)*(.35*pow(m,4.)+.6*pow(m,24.));
+ vec3 haze(vec3 c){float d=length(vFogV);vec3 r=vFogV/max(d,.001);float y=clamp(vFogV.y/75.,-5.,8.);y=abs(y)<.01?.01:y;
+  float od=.00020*d+.00011*d*(1.-exp(-y))/y;vec3 T=exp(-od*vec3(.72,.95,1.3));
+  float m=max(dot(r,${glsl3(SUN)}),0.);vec3 glow=vec3(.31,.34,.375)+vec3(1.,.74,.47)*(.09*pow(m,4.)+.34*pow(m,24.));
   return c*T+glow*(1.-T);}
  #endif`;
  C.tonemapping_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=haze(gl_FragColor.rgb);\n#endif\n'+C.tonemapping_fragment;
  C.fog_fragment='#if defined(USE_FOG)&&!defined(SEE_THROUGH)\ngl_FragColor.a=min(length(vFogV)/1000.,.98);\n#endif'}
-const skyFill=new THREE.HemisphereLight('#a9c4e6','#8d8072',.75);scene.add(skyFill);
+const skyFill=new THREE.HemisphereLight('#a9c4e6','#8d8072',.5);scene.add(skyFill);
 function tex(name,colour=true){const t=new THREE.TextureLoader().load(TEX[name]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());if(colour)t.encoding=THREE.sRGBEncoding;return t}
 // see-through things must not disturb the distance stored in alpha
 function keepDepth(m){if(!m.transparent||m.blending===THREE.CustomBlending)return;const add=m.blending===THREE.AdditiveBlending;m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=add?THREE.OneFactor:THREE.OneMinusSrcAlphaFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor}
@@ -49,3 +50,15 @@ function soft(inner,outer){const t=document.createElement('canvas');t.width=t.he
 const puff=soft('rgba(255,255,255,.9)','rgba(255,255,255,0)');
 function sprite(color,opacity,w,h,v,parent=scene,o={}){const p=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:puff,color,opacity,transparent:true,depthWrite:false,fog:false},o)));p.material.color.convertSRGBToLinear();p.scale.set(w,h,1);if(v)p.position.copy(v);parent.add(p);return p}
 const add=(geo,m,v,parent=scene)=>{const o=new THREE.Mesh(geo,m);if(v)o.position.copy(v);parent.add(o);return o};
+// a box with rounded edges, so highlights run along them as on real pressed steel
+function softBox(w,h,l){const m=Math.min(w,h,l);if(m<.04)return new THREE.BoxGeometry(w,h,l);const r=Math.min(.035,m*.3),g=new THREE.BoxGeometry(1,1,1,3,3,3),p=g.attributes.position,n=g.attributes.normal,H=[w/2,h/2,l/2],v=new THREE.Vector3();
+ for(let i=0;i<p.count;i++){const c=[p.getX(i),p.getY(i),p.getZ(i)],o=c.map(q=>Math.abs(q)>.45?Math.sign(q):0),q=c.map((e,a)=>Math.sign(e)*(H[a]-r));v.set(...o).normalize();p.setXYZ(i,q[0]+v.x*r,q[1]+v.y*r,q[2]+v.z*r);n.setXYZ(i,v.x,v.y,v.z)}return g}
+// collects shapes, then builds one mesh; dust settles on the lower parts
+function kit(dusty=true){const pos=[],nor=[],col=[],c=new THREE.Color(),d=new THREE.Color('#a89c8a'),q=new THREE.Color();
+ const k={put(geo,color,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz));m.setPosition(x,y,z);
+   const g=(geo.index?geo.toNonIndexed():geo.clone()).applyMatrix4(m),p=g.attributes.position,n=g.attributes.normal;c.set(color);
+   for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));q.copy(c);if(dusty)q.lerp(d,Math.max(.04,Math.min(.6,(1.15-p.getY(i))*.9)));q.convertSRGBToLinear();col.push(q.r,q.g,q.b)}return k},
+  box(w,h,l,color,x,y,z,rx,ry,rz){return k.put(softBox(w,h,l),color,x,y,z,rx,ry,rz)},
+  rod(a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),D=B.clone().sub(A),g=new THREE.CylinderGeometry(r,r,D.length(),6);
+   g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize())));return k.put(g,color,...A.add(B).multiplyScalar(.5).toArray())},
+  geo(){const g=new THREE.BufferGeometry();for(const[n,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,3));return g}};return k}

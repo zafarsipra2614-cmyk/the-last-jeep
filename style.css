@@ -8,7 +8,7 @@ canvas{display:block}
 .lit{box-shadow:0 0 18px 4px currentColor}
 #pad{position:fixed;left:12px;bottom:20px;width:184px;height:84px;border-radius:42px;border:2px solid #fff9;background:#0006;touch-action:none}
 #knob{position:absolute;left:61px;top:11px;width:58px;height:58px;border-radius:50%;background:#fffc;color:#24121c;font:800 18px/58px system-ui;text-align:center;pointer-events:none}
-#danger{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 40% 50%,#0000 30%,#c4000f)}
+#danger{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 62% 50%,#0000 30%,#c4000f)}
 #snd{position:fixed;right:10px;top:104px;padding:6px 10px;border:1px solid #fff8;border-radius:14px;background:#0006;color:#fff;font:700 12px system-ui;z-index:3}
 .b{position:fixed;width:74px;height:74px;border-radius:50%;border:2px solid #fff9;background:#0006;color:#fff;font:800 20px system-ui;touch-action:none}
 #G{right:12px;bottom:112px;background:#1f9d55cc}#B{right:12px;bottom:20px;font-size:14px;background:#b3261ecc;color:#fff}#V{right:96px;bottom:20px;font-size:14px}
@@ -17,3 +17,8 @@ canvas{display:block}
 #go{margin-top:18px;padding:14px 34px;border:0;border-radius:30px;background:#1f9d55;color:#fff;font:800 18px system-ui}
 #gfx{position:fixed;right:10px;top:142px;padding:6px 10px;border:1px solid #fff8;border-radius:14px;background:#0006;color:#fff;font:700 12px system-ui;z-index:3}
 #fps{position:fixed;left:10px;top:104px;padding:6px 10px;border-radius:14px;background:#0006;font:700 12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#drop{position:fixed;left:10px;top:142px;padding:6px 10px;border-radius:14px;background:#5a0d0dbb;font:700 12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none;z-index:1}
+#menu #credit{margin-top:22px;font-size:11px;line-height:1.4;opacity:.7}
+/* sideways phones: smaller menu that scrolls instead of cutting off the title */
+#menu{overflow-y:auto}#menu{z-index:3}
+@media (max-height:520px){#menu{justify-content:flex-start;align-content:start;padding-top:14px;padding-bottom:14px}#menu h1{font-size:28px;margin:4px 0}#menu p{max-width:620px;font-size:14px;line-height:1.4;margin:6px 0}#menu #credit{margin-top:10px}}
