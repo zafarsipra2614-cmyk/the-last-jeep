@@ -17,9 +17,9 @@ function audio(){if(ac){ac.resume();return}const A=window.AudioContext||window.w
 function hear(dt){if(!ac)return;engine.update(dt);effects.update(dt);voices.update(dt)}
 // no engine noise from a tab nobody is looking at
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
-// ---------- the sound panel: on/off and three sliders ----------
+// ---------- the settings panel: sound on/off and three sliders. Level and graphics are set up in input.js and post.js ----------
 {const panel=$('sound'),keep=()=>{try{localStorage.setItem('jeep-sound',JSON.stringify({...VOLUME,muted}))}catch(e){}};
- const show=()=>{$('snd').textContent=muted?'Sound off':'Sound';$('mute').textContent=muted?'Turn sound on':'Turn sound off';$('mute').setAttribute('aria-pressed',muted)};
+ const show=()=>{$('mute').textContent=muted?'Turn sound on':'Turn sound off';$('mute').setAttribute('aria-pressed',muted)};
  const open=on=>{panel.hidden=!on;$('snd').setAttribute('aria-expanded',on);if(document.activeElement)document.activeElement.blur()};
  $('snd').onclick=()=>open(panel.hidden);$('snd2').onclick=()=>{audio();open(true)};$('soundClose').onclick=()=>open(false);
  addEventListener('keydown',e=>{if(e.code==='Escape'&&!panel.hidden)open(false)});

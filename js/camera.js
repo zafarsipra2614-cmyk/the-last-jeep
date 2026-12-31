@@ -4,7 +4,7 @@ const VIEWS={},NAMES={third:'Third person',driver:'Driver',hood:'Hood',chase:'Ch
 // Looking around: a swipe anywhere except the pad, the pedals and the buttons. Each finger is tracked by itself, so steering with
 // one thumb and swiping with the other both work. Letting go snaps the view back.
 const swipe={id:null,x:0,y:0,yaw:0,pitch:0,toYaw:0,toPitch:0};
-addEventListener('pointerdown',e=>{if(swipe.id!==null||e.button||state!=='drive'||!e.target.closest||e.target.closest('#pad,button,#menu'))return;swipe.id=e.pointerId;swipe.x=e.clientX;swipe.y=e.clientY});
+addEventListener('pointerdown',e=>{if(swipe.id!==null||e.button||state!=='drive'||!e.target.closest||e.target.closest('#pad,button,#menu,#sound'))return;swipe.id=e.pointerId;swipe.x=e.clientX;swipe.y=e.clientY});
 addEventListener('pointermove',e=>{if(e.pointerId!==swipe.id)return;const k=2.4/Math.min(innerWidth,innerHeight);swipe.toYaw=Math.max(-2.6,Math.min(2.6,(e.clientX-swipe.x)*k));swipe.toPitch=Math.max(-.5,Math.min(.6,(e.clientY-swipe.y)*k*.6))});
 const endSwipe=e=>{if(!e||e.pointerId===swipe.id){swipe.id=null;swipe.toYaw=swipe.toPitch=0}};
 for(const n of['pointerup','pointercancel'])addEventListener(n,endSwipe);addEventListener('blur',()=>endSwipe());

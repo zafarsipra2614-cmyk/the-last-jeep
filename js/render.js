@@ -11,8 +11,6 @@ function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,sl
  const braking=!!key.B||(!!key.V&&v>.1)||(!!key.G&&v<-.1),reversing=v<-.1||(!!key.V&&v<=.1);
  for(const[a,b]of me.brake){a.color.set(braking?'#ff2a18':'#5a1512').convertSRGBToLinear().multiplyScalar(braking?9:1);b.opacity=braking?.45:0}
  for(const[a,b]of me.rev){a.color.set(reversing?'#ffffff':'#8d8a88').convertSRGBToLinear().multiplyScalar(reversing?5:1);b.opacity=reversing?.35:0}
- $('B').classList.toggle('lit',!!key.B);$('V').classList.toggle('lit',reversing);
- $('knob').style.transform='translateX('+steer*DROP*58+'px)';
  $('danger').style.opacity=d*(.20+.12*Math.sin(time*9));
  hear(dt)}
 const UP=new THREE.Vector3(0,1,0),SIDE=new THREE.Vector3(1,0,0),FWD=new THREE.Vector3(0,0,1),qTo=new THREE.Quaternion(),qA=new THREE.Quaternion();
@@ -40,5 +38,5 @@ function render(dt){tension(dt);const here=at(S),th=here.th,y=th-psi*DROP;fx(dt,
  camera(dt);
  peaks.position.copy(cam.position).multiplyScalar(.95);
  draw(dt);
- $('dist').textContent=Math.max(0,Math.round(END-S))+' m left';gauges();$('drop').textContent=Math.round(fallHeight[Math.min(fallHeight.length-1,S/5|0)])+' m drop';
+ $('dist').textContent=Math.max(0,Math.round(END-S))+' m left';hud();$('drop').textContent=Math.round(fallHeight[Math.min(fallHeight.length-1,S/5|0)])+' m drop';
  $('fill').style.width=Math.min(100,panic)+'%';$('say').textContent=state==='drive'&&noteT>0?note:''}
