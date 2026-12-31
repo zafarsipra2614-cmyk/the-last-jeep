@@ -6,7 +6,7 @@ function fx(dt,y){spin+=v*dt/.47;for(const w of me.wheels)w.rotation.x=spin;for(
  for(const p of dust){p.age+=dt;const k=p.age/1.3;p.material.opacity=k<1?.45*(1-k):0;p.scale.setScalar(.6+k*2.4);p.position.y+=dt*.5}}
 const debris=Array.from({length:18},()=>{const m=add(stone,mat('#a39c94'));m.visible=false;m.age=9;return m});let dn=0,dc=0,look=0;
 function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,slip?1:0):0;look+=(d-look)*Math.min(1,dt*3);
- dc+=dt;if(live&&d>.35&&Math.abs(v)>.4&&dc>.07){dc=0;const m=debris[dn++%debris.length];m.age=0;m.visible=true;m.position.copy(world(S+Math.random()*3-1,rightEdge(S)+Math.random()*.15,-.05));m.scale.setScalar(.04+Math.random()*Math.random()*.2);m.out=at(S).th;m.vy=0;clatter(.05+d*.08)}
+ dc+=dt;if(live&&d>.35&&Math.abs(v)>.4&&dc>.07){dc=0;const m=debris[dn++%debris.length];m.age=0;m.visible=true;m.position.copy(world(S+Math.random()*3-1,rightEdge(S)+Math.random()*.15,-.05));m.scale.setScalar(.04+Math.random()*Math.random()*.2);m.out=at(S).th;m.vy=0}
  for(const m of debris){if(!m.visible)continue;m.age+=dt;m.vy-=14*dt;m.position.y+=m.vy*dt;m.position.x-=Math.cos(m.out)*1.6*DROP*dt;m.position.z+=Math.sin(m.out)*1.6*DROP*dt;m.rotation.x+=dt*7;if(m.age>4.5)m.visible=false}
  const braking=!!key.B||(!!key.V&&v>.1)||(!!key.G&&v<-.1),reversing=v<-.1||(!!key.V&&v<=.1);
  for(const[a,b]of me.brake){a.color.set(braking?'#ff2a18':'#5a1512').convertSRGBToLinear().multiplyScalar(braking?9:1);b.opacity=braking?.45:0}
@@ -14,7 +14,7 @@ function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,sl
  $('B').classList.toggle('lit',!!key.B);$('V').classList.toggle('lit',reversing);
  $('knob').style.transform='translateX('+steer*DROP*58+'px)';
  $('danger').style.opacity=d*(.20+.12*Math.sin(time*9));
- if(ac){eng.frequency.value=rpm/30;engLow.frequency.value=170+rpm*.055;engGain.gain.value=.07+.05*(rpm-RPM.idle)/(RPM.max-RPM.idle);wind.gain.value=.035+.02*Math.sin(time*.6)*Math.sin(time*.23+1)+d*.14;if(fall)crashSound(d);else sound.grind(slip&&Math.abs(v)>.15?Math.min(.5,.12+Math.abs(v)*.1):0);drone.gain.value=live?.05+d*.16:0;beat-=dt;if(d>.2&&beat<=0&&!muted){thump(.12+d*.35);beat=1-d*.55}}}
+ if(ac){engine.update(dt);leaves.set(fall?0:.5)}}
 const UP=new THREE.Vector3(0,1,0),SIDE=new THREE.Vector3(1,0,0),FWD=new THREE.Vector3(0,0,1),qTo=new THREE.Quaternion(),qA=new THREE.Quaternion();
 // springs: the body pitches under braking, rolls in bends and jolts over stones while each wheel follows the ground
 const ride={pitch:0,roll:0,lift:0,vp:0,vr:0,vl:0,lastV:0,acc:0},bumpAt=(s,l)=>(noise(s*1.9,l*4)*.6+noise(s*4.7,l*9)*.4);

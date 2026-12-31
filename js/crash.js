@@ -127,11 +127,11 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
    const p=at(S),y=p.th-psi*DROP,c=Math.sin(p.g);st.s=S;lip=rightEdge(S)+.08;lipTo=Math.min(lip,L+.12); // the edge crumbles away under it
    // it leaves with the speed and direction it had
    vel.set(Math.sin(y)*v,v*c,Math.cos(y)*v);const out=w1.set(-Math.cos(p.th)*DROP,0,Math.sin(p.th)*DROP);vel.addScaledVector(out,.55);ang.set(Math.sin(p.th),0,Math.cos(p.th)).multiplyScalar(.62*DROP);
-   BALLS.forEach((b,i)=>{b.off=false;b.hit=-9;b.wheel=i<4;if(i<4)b.r=.44});for(const b of me.beams)b.visible=false;hideRiders();document.body.classList.add('falling');sound.shouts(true);sound.crunch(.25);
+   BALLS.forEach((b,i)=>{b.off=false;b.hit=-9;b.wheel=i<4;if(i<4)b.r=.44});for(const b of me.beams)b.visible=false;hideRiders();document.body.classList.add('falling');
    w1.copy(world(S,rightEdge(S),-.2));toss(rocks,w1.clone(),12,.2,1.2,vel);cloud(w1.clone(),5,1.3,1.2);shotReset=true},
   step(dt){for(let n=Math.max(1,Math.ceil(dt/.0084)),h=dt/n;n--;){if(phase!=='rest'&&phase!=='fade')sub(h);else t+=h}looseStep(dt);if(dirty)rebuild();
    if(phase==='tip'&&t>1)phase='tumble';
-   const moving=phase==='tip'||phase==='tumble';sound.grind(moving&&contacts.length?clamp(scrape/9,0,1):0);
+   const moving=phase==='tip'||phase==='tumble';sound.grind(phase==='tumble'&&contacts.length?clamp(scrape/9,0,1):0);
    puffT+=dt;if(moving&&contacts.length&&scrape>1.5&&puffT>.07){puffT=0;const b=contacts[R()*contacts.length|0];puffAt(w1.copy(pos).add(b.arm),.7+R()*.8,tmp.copy(vel).multiplyScalar(.2),false,1.2);if(R()<.4)toss(rocks,w1.clone(),1,.12,1.6,vel)}
    if(!moving||hits>2){shade+=dt;if(shade>.17){shade=0;puffAt(w1.set(rs()*.3,1.2,1.1).sub(COM).applyQuaternion(q).add(pos),.9+R()*.5,tmp.set(.5+rs()*.3,1.9+R()*.6,rs()*.3),true,3)}}
    if(moving){still=vel.length()<.9&&ang.length()<.7&&t>2?still+dt:0;if(still>.25||t>11&&contacts.length&&vel.length()<4){phase='rest';held=0;engine=false;finish();sound.silence()}}
