@@ -50,3 +50,6 @@ canvas{display:block}
 #menu{justify-content:flex-start}#menu>*{flex-shrink:0}#menu h1{margin-top:auto}#menu #credit{margin-bottom:auto}
 @media (max-width:379px) and (orientation:portrait){#menu{padding:14px 18px}#menu h1{font-size:28px;margin-bottom:4px}#menu p{font-size:14px;line-height:1.35}#menu #credit{font-size:10px;margin-top:10px}#menu #levelText{min-height:0}}
 @media (max-height:345px){#menu{padding-top:8px}#menu h1{font-size:22px;margin-bottom:0}#menu p{font-size:12.5px;line-height:1.3;margin:3px 0}#menu #levelText{font-size:12.5px}#menu #go{padding:10px 34px}}
+/* a fall: the controls step aside for the wide shot, and the screen fades before the restart */
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
+#pad,.b,#dials,#cam,#snd,#gfx,#lvl,#drop,#hud{transition:opacity .35s}.falling :is(#pad,.b,#dials,#cam,#snd,#gfx,#lvl,#drop,#hud){opacity:0!important;pointer-events:none}

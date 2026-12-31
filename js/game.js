@@ -1,10 +1,9 @@
 // Game state and rules
 let S,L,psi,v,steer,panic,slip,fall,os,ol,state='menu',danger=0,note='',noteT=0,time,hit,rpm=800,brakeT=20,hot=0;
-function reset(){S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=345;ol=0;danger=0;time=0;hit=0;rpm=800;brakeT=20;hot=0;say('Passengers: "Chalo ustad, bismillah!"',3)}
+function reset(){S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=345;ol=0;danger=0;time=0;hit=0;rpm=800;brakeT=20;hot=0;say('Passengers: "Chalo ustad, bismillah!"',3);crash.reset()}
 function say(t,d=2){note=t;noteT=d}
 $('go').onclick=()=>{audio();$('go').blur();$('menu').style.display='none';reset();state='drive'};
 function over(title,line){state='over';$('h').textContent=title;$('p1').textContent=line;$('p2').textContent='';$('go').textContent='Drive again';setTimeout(()=>{$('menu').style.display='flex'},900)}
-const FALL_SHOT=2.7; // seconds
 // Steering help, the player's choice. bends: how much of each bend the jeep takes by itself. centre: how strongly it returns to the
 // middle when the wheel is let go. rescue: extra pull back onto the road when a wheel is over the edge. Hard has none at all.
 const HELP={Easy:{bends:.74,centre:1,rescue:1},Medium:{bends:.35,centre:0,rescue:.5},Hard:{bends:0,centre:0,rescue:0}};let help='Medium';
@@ -20,8 +19,8 @@ function machine(dt){const live=state==='drive'&&!fall,way=v<-.1||(key.V&&!key.G
 const brakePower=()=>1-.6*Math.max(0,Math.min(1,(brakeT-BRAKE.fade)/150));
 function step(dt){time+=dt;noteT-=dt;machine(dt);
  {const h=brakeT>=BRAKE.fade?2:brakeT>=BRAKE.warn?1:brakeT<BRAKE.warn-40?0:Math.min(hot,1);if(h>hot&&!slip)say(h>1?'Brakes fading! Let them cool.':'Brakes getting hot! Ease off.',2.2);if(h<=hot||!slip)hot=h}
- // after the fall has been shown, the stage starts again by itself
- if(fall){fall+=dt;if(fall>FALL_SHOT)reset();return}
+ // over the edge the physics in crash.js takes over; when the wreck has been shown, the stage starts again by itself
+ if(fall){fall+=dt;if(crash.step(dt))reset();return}
  // steer is positive towards the drop
  const want=DROP*(pad!==null?pad*Math.abs(pad)*.45+pad*.55:(key.R?1:0)-(key.L?1:0));
  const rate=Math.abs(want)<Math.abs(steer)||want*steer<0?7:pad!==null?7:KEYRATE;
@@ -43,11 +42,12 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  const edge=rightEdge(S)-.77;
  for(const p of LEDGE)if(S>p-40&&S<p-37&&v>0)say('Narrow ledge ahead. Slowly!',1.8);
  const wall=leftEdge(S)+JEEP;
- if(L<wall){const into=-v*Math.sin(psi);if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1}
-  else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
+ if(L<wall){const into=-v*Math.sin(psi);if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1;bump('wall',into)}
+  else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt;bump('scrape',dt)}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
  hit-=dt;
- if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt;panic+=16*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:.22)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
-  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! Keep your '+(DROP<0?'left':'right')+' wheels on the track.',FALL_SHOT)}}else slip=0;
+ if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt;panic+=16*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:key.V&&v<0&&HELP[help].rescue?-.7*HELP[help].rescue:.22)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
+  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! "Khaaai!"',2);crash.start()}}else slip=0;
+ if(Math.abs(v)>4.5&&rough.some(([a,b])=>S>a&&S<b))bump('stones',(Math.abs(v)-4)*dt*.35);
  // passengers only panic near the edge
  danger=Math.max(0,Math.min(1,(L-(edge-.55))/.55));
  if(danger>.6&&v>.5){panic+=danger*3*Math.min(3,v*v/25)*dt;if(noteT<=0)say(`"Khai! ${SAFE[0].toUpperCase()+SAFE.slice(1)}, ${SAFE}!"`,1)}
@@ -55,6 +55,6 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  if(os>-20&&S>150){const tucked=inBay(S)&&L<-2.3,gap=os-S;
   if(tucked){ol+=(.25-ol)*dt*2;os-=4*dt;if(noteT<=0&&gap>0)say('"Shabash. Let him pass."',1)}
   else{ol+=(0-ol)*dt*2;if((gap>7&&os>BAY+20)||gap<-5)os-=4*dt;else if(noteT<=0&&gap<34)say(S>BAY+11?'No room! Reverse to the wide spot behind you.':`Pull ${SAFE} into the wide spot.`,1.2)}
-  if(gap<4.6&&gap>-4&&Math.abs(L-ol)<1.95){S=os-4.6;v=Math.min(v,0);if(hit<=0){hit=1.2;say('Bumper kiss! Back up.')}}}
+  if(gap<4.6&&gap>-4&&Math.abs(L-ol)<1.95){S=os-4.6;v=Math.min(v,0);if(hit<=0){hit=1.2;say('Bumper kiss! Back up.');bump('nose',1)}}}
  if(panic>=100){panic=100;over('PASSENGERS GOT OUT','They would rather walk. Stay further from the edge, and slow down where it is close.')}
  if(state==='drive'&&S>=END){const tip=Math.max(0,Math.round((100-panic)*20-time*3));over('YOU MADE IT!','Fare Rs 3000 + tip Rs '+tip+'. From here your passengers hike to Fairy Meadows.')}}

@@ -37,9 +37,7 @@ VIEWS.chase=(dt,f)=>{const a=Math.PI*back,c=Math.cos(a),want={s:S-(5.6-f*.8)*c,l
  cam.position.copy(world(s,Math.max(leftEdge(s)+.55,trail.l)+n(1,3.1)*.07,trail.h+n(5,4.3)*.08));
  const t=world(trail.ts,trail.tl+n(12,2.3)*.12,1.35-f*1.5+n(17,2.9)*.12);cam.lookAt(t);
  cam.rotateZ(n(23,1.9)*.028+(trail.l-want.l)*DROP*.03*(1-back)+(slip?Math.min(.12,slip*.12)*DROP:0));return(cam.aspect<1?76:60)+Math.min(8,Math.abs(v)*.8)};
-// Going over: every view cuts to a wide shot out over the gorge, which sinks after the jeep with the river far below
-const fallShot=()=>{const f=fall,l=L+3.6*f+1.9*f*f;cam.position.copy(world(S-13,L+4+(l-L)*.42));cam.position.y=at(S).y+6-3.6*f*f;
- cam.lookAt(me.position.clone().lerp(world(S+25,l+22,-75),.12));return cam.aspect<1?74:62};
+// Going over: every view cuts to fallShot (see crash.js)
 let wasInside=false;
 function setView(name){view=VIEWS[name]?name:'third';$('cam').lastElementChild.textContent=NAMES[view];$('E').style.display=view==='driver'?'block':'none';key.E=0;try{localStorage.setItem('jeep-view',view)}catch(e){}}
 const nextView=()=>{const k=Object.keys(NAMES);setView(k[(k.indexOf(view)+1)%k.length])};
@@ -48,7 +46,7 @@ $('cam').onclick=()=>{nextView();$('cam').blur()};addEventListener('keydown',e=>
 function camera(dt){const k=1-Math.exp(-dt*(swipe.id===null?9:16));swipe.yaw+=(swipe.toYaw-swipe.yaw)*k;swipe.pitch+=(swipe.toPitch-swipe.pitch)*k;
  if(state!=='drive'||fall){backing=false;if(fall||state==='menu')back=0;endSwipe()}else if(v<-.3||(key.V&&v<=0))backing=true;else if(v>.3)backing=false;
  back+=(+backing-back)*(1-Math.exp(-dt*4.5));
- fear+=((fall?.75:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);
+ fear+=((fall?.3:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);
  const inside=view==='driver'&&!fall,near=inside?.07:view==='hood'&&!fall?.12:.5;if(inside!==wasInside){wasInside=inside;cabin.show(inside);if(!inside)lean=0}if(near!==cam.near){cam.near=near;cam.updateProjectionMatrix()}
  if(fall||view!=='chase')trail=null;
- const fov=fall?fallShot():VIEWS[view](dt,Math.max(look,fear)*(1-back));if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
+ const fov=fall?fallShot(dt):VIEWS[view](dt,Math.max(look,fear)*(1-back));if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}

@@ -61,4 +61,6 @@ function kit(dusty=true){const pos=[],nor=[],col=[],c=new THREE.Color(),d=new TH
   box(w,h,l,color,x,y,z,rx,ry,rz){return k.put(softBox(w,h,l),color,x,y,z,rx,ry,rz)},
   rod(a,b,r,color){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),D=B.clone().sub(A),g=new THREE.CylinderGeometry(r,r,D.length(),6);
    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize())));return k.put(g,color,...A.add(B).multiplyScalar(.5).toArray())},
-  geo(){const g=new THREE.BufferGeometry();for(const[n,a]of[['position',pos],['normal',nor],['color',col]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,3));return g}};return k}
+  raw:()=>[pos,nor,col],geo:()=>merge([[pos,nor,col]])};return k}
+// joins lists of [positions, normals, colours] into one mesh shape
+function merge(list){const g=new THREE.BufferGeometry();['position','normal','color'].forEach((name,k)=>{let n=0;for(const r of list)n+=r[k].length;const a=new Float32Array(n);n=0;for(const r of list){a.set(r[k],n);n+=r[k].length}g.setAttribute(name,new THREE.BufferAttribute(a,3))});return g}

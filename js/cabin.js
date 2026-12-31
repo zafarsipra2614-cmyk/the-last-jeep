@@ -31,7 +31,7 @@ const cabin=(()=>{const G=new THREE.Group(),k=kit(false),BLK='#1b1b1a',MET='#8b8
  const beads=new THREE.Group(),bk=kit(false);for(let i=0;i<22;i++){const a=i/22*Math.PI*2;bk.put(new THREE.SphereGeometry(.0085,8,6),'#7a2d18',Math.sin(a)*.03,-.085+Math.cos(a)*.07,0)}bk.put(new THREE.ConeGeometry(.012,.05,8),'#1f7a4d',0,-.185,0);beads.add(new THREE.Mesh(bk.geo(),cabMat));beads.position.set(0,1.835,.35);G.add(beads);
  G.traverse(o=>{if(o.isMesh)o.receiveShadow=!o.material.isMeshBasicMaterial});
  const up=new THREE.Vector3(0,1,0),to=new THREE.Vector3(),sw=me.steering;let swing=0,vs=0,wide=smokedMat.opacity;
- return{show(on){G.visible=on;me.riders[0].visible=!on;smokedMat.opacity=on?.12:wide},
+ return{show(on){G.visible=on;me.riders[0].visible=!on&&!fall;smokedMat.opacity=on?.12:wide},
   update(dt){needles[0].rotation.z=-(-120+240*Math.min(1,Math.abs(v)*3.6/40))*Math.PI/180;needles[1].rotation.z=-(-120+240*Math.min(1,rpm/5000))*Math.PI/180;
    const turn=Math.max(-.95,Math.min(.95,sw.rim.rotation.z*.55));for(const{e,h,a,elbow}of arms){const q=(e>0?.25:Math.PI-.25)+turn;h.position.set(Math.cos(q)*.17,Math.sin(q)*.17,-.012).applyEuler(sw.rotation).add(sw.position);h.rotation.set(sw.rotation.x,0,q);
     to.copy(h.position).add(up.clone().multiplyScalar(-.02)).sub(elbow);const len=to.length()-.03;a.scale.set(1,len,1);a.position.copy(elbow).addScaledVector(to.normalize(),len/2);a.quaternion.setFromUnitVectors(up,to)}

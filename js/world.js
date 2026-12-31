@@ -58,8 +58,9 @@ strip([0,.7,1.6,2.8,4.2,6,8.2,10.5,13,16,20,25,31,38,46].map((h,k)=>s=>{const e=
 // the drop: a little dry-stone wall where the road was built out, bare rock elsewhere, then almost sheer into the gorge
 const wallH=s=>.45+1.5*ease(-.05,.45,noise(s/26,31));
 strip([[0,-.05,.5],[.05,.5,.42],[.12,1,.28]].map(([o,f,b])=>s=>[rightEdge(s)+.03+o,o?-f*wallH(s):-.05,b,.2+.4*noise(s/13,2)]),wallMat,2.6,2,false);
-strip([0,1.2,2.8,5,8,12,17,24,34,48,68].map((d,k)=>s=>{const top=wallH(s),j=rocky(s/5+40,d/4),big=noise(s/19+5,d/16);
- return[rightEdge(s)+.12+d*.30+(k?Math.max(-.22*d-.1,j*Math.min(2.4,.4+d*.22)+big*Math.min(4,d*.22)):0),-top-d+(k?noise(s/2.6,d+80)*Math.min(1.2,d*.25):.1),.9+j*.24,.35+big*.6]}),rockMat,7,1.7,true);
+const CLIFF=[0,1.2,2.8,5,8,12,17,24,34,48,68],cliffPoint=(d,k)=>s=>{const top=wallH(s),j=rocky(s/5+40,d/4),big=noise(s/19+5,d/16);
+ return[rightEdge(s)+.12+d*.30+(k?Math.max(-.22*d-.1,j*Math.min(2.4,.4+d*.22)+big*Math.min(4,d*.22)):0),-top-d+(k?noise(s/2.6,d+80)*Math.min(1.2,d*.25):.1),.9+j*.24,.35+big*.6]};
+strip(CLIFF.map(cliffPoint),rockMat,7,1.7,true);
 // The valley and mountains are the real ones, from Copernicus satellite heights (see realmap.js). Close to the road they
 // are blended into the hand-built rock faces, because 30 m satellite samples round off the cliffs.
 const grid=(m,k)=>{const d=unpack(m.data,k);return(x,z)=>{const u=Math.max(0,Math.min(m.w-1.001,(x-m.x)/m.step)),v=Math.max(0,Math.min(m.h-1.001,(z-m.z)/m.step)),i=u|0,j=v|0,a=u-i,b=v-j,q=j*m.w+i;return(d[q]*(1-a)+d[q+1]*a)*(1-b)+(d[q+m.w]*(1-a)+d[q+m.w+1]*a)*b}};

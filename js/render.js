@@ -14,7 +14,7 @@ function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,sl
  $('B').classList.toggle('lit',!!key.B);$('V').classList.toggle('lit',reversing);
  $('knob').style.transform='translateX('+steer*DROP*58+'px)';
  $('danger').style.opacity=d*(.20+.12*Math.sin(time*9));
- if(ac){eng.frequency.value=rpm/30;engLow.frequency.value=170+rpm*.055;engGain.gain.value=.07+.05*(rpm-RPM.idle)/(RPM.max-RPM.idle);wind.gain.value=.035+.02*Math.sin(time*.6)*Math.sin(time*.23+1)+d*.14+(fall?.3:0);drone.gain.value=live?.05+d*.16:0;beat-=dt;if(d>.2&&beat<=0&&!muted){thump(.12+d*.35);beat=1-d*.55}}}
+ if(ac){eng.frequency.value=rpm/30;engLow.frequency.value=170+rpm*.055;engGain.gain.value=.07+.05*(rpm-RPM.idle)/(RPM.max-RPM.idle);wind.gain.value=.035+.02*Math.sin(time*.6)*Math.sin(time*.23+1)+d*.14;if(fall)crashSound(d);else sound.grind(slip&&Math.abs(v)>.15?Math.min(.5,.12+Math.abs(v)*.1):0);drone.gain.value=live?.05+d*.16:0;beat-=dt;if(d>.2&&beat<=0&&!muted){thump(.12+d*.35);beat=1-d*.55}}}
 const UP=new THREE.Vector3(0,1,0),SIDE=new THREE.Vector3(1,0,0),FWD=new THREE.Vector3(0,0,1),qTo=new THREE.Quaternion(),qA=new THREE.Quaternion();
 // springs: the body pitches under braking, rolls in bends and jolts over stones while each wheel follows the ground
 const ride={pitch:0,roll:0,lift:0,vp:0,vr:0,vl:0,lastV:0,acc:0},bumpAt=(s,l)=>(noise(s*1.9,l*4)*.6+noise(s*4.7,l*9)*.4);
@@ -23,19 +23,20 @@ function suspension(dt){if(!dt)return;const stony=rough.some(([a,b])=>S>a&&S<b)?
  ride.acc+=((v-ride.lastV)/dt-ride.acc)*Math.min(1,dt*8);ride.lastV=v;const turn=v*v*Math.tan(steer*.4)/2.6*DROP;
  for(let n=Math.ceil(dt/.012),q=dt/n;n--;){ride.vp+=((-ride.acc*.011+(r-f)*.55-ride.pitch)*130-ride.vp*9)*q;ride.vr+=((turn*.012+(c-a)*.6-ride.roll)*110-ride.vr*7)*q;ride.vl+=(((f+r)*.75-ride.lift)*150-ride.vl*9)*q;ride.pitch+=ride.vp*q;ride.roll+=ride.vr*q;ride.lift+=ride.vl*q}
  me.body.rotation.set(ride.pitch,0,ride.roll);me.body.position.y=ride.lift}
-let fear=0,flap=0;
+let fear=0,flap=0,tilt=0;
 function render(dt){tension(dt);const here=at(S),th=here.th,y=th-psi*DROP;fx(dt,y);suspension(dt);flap+=dt;
  for(const j of[me,other]){const p=j.flag.geometry.attributes.position;if(j===me)for(let i=0;i<p.count;i++){const k=-p.getX(i)/.42;p.setZ(i,Math.sin(k*7-flap*13)*.05*k)}p.needsUpdate=true}
  // headlamp glare only when looking into the lamps
- for(const j of[me,other]){const e=j.matrixWorld.elements,a=((cam.position.x-j.position.x)*e[8]+(cam.position.z-j.position.z)*e[10])/Math.max(1,j.position.distanceTo(cam.position));for(const q of j.glow){q.visible=a>0;q.material.opacity=.5*a}}
+ for(const j of[me,other]){const e=j.matrixWorld.elements,a=((cam.position.x-j.position.x)*e[8]+(cam.position.z-j.position.z)*e[10])/Math.max(1,j.position.distanceTo(cam.position));for(const q of j.glow){q.visible=a>0&&!j.dark&&!(j===me&&fall);q.material.opacity=.5*a}}
  for(const m of mists){m.position.x=m.home.x+Math.sin(flap*.05+m.ph)*14;m.position.y=m.home.y+Math.sin(flap*.09+m.ph*2)*5}
- // a fall tips the jeep off the edge, then it tumbles away down the cliff
- me.position.copy(world(S,L+(fall?3.6*fall+1.9*fall*fall:0),fall?-6*fall*fall:0));
- const camber=.02+(slip?Math.min(.34,slip*.26):0)+(fall?fall*2.4:0);
+ // a wheel over the edge: the jeep drops onto its belly, tilts about the wheels still on the road, and rocks there before it goes
+ const over=slip&&!fall?slip:0,camber=.02+(over?Math.min(.35,over*.3)+Math.max(0,over-1.25)*.22+Math.sin(time*7)*.022*Math.min(1,over):0);tilt=over?camber:0;
+ if(!fall){me.position.copy(world(S,L));me.position.y-=Math.sin(Math.min(tilt,.36))*.74}
  // orientation as quaternions: heading, then slope, then lean towards the drop, blended smoothly so the body never snaps or gimbal-locks
- qTo.setFromAxisAngle(UP,y).multiply(qA.setFromAxisAngle(SIDE,-here.g+(fall?fall*.7:0))).multiply(qA.setFromAxisAngle(FWD,camber*DROP));
- if(dt&&state!=='menu')me.quaternion.slerp(qTo,1-Math.exp(-dt*16));else me.quaternion.copy(qTo);
+ qTo.setFromAxisAngle(UP,y).multiply(qA.setFromAxisAngle(SIDE,-here.g)).multiply(qA.setFromAxisAngle(FWD,camber*DROP));
+ if(fall);else if(dt&&state!=='menu')me.quaternion.slerp(qTo,1-Math.exp(-dt*16));else me.quaternion.copy(qTo);
  const ot=at(os);other.visible=os>-15;other.position.copy(world(os,Math.min(ol,rightEdge(os)-.8)));other.rotation.set(ot.g,ot.th+Math.PI,0);
+ if(slip&&!fall&&Math.abs(v)>.1&&dt)crash.scrapeEdge(dt);if(dt)crash.smokeStep(dt);
  camera(dt);
  peaks.position.copy(cam.position).multiplyScalar(.95);
  draw(dt);
