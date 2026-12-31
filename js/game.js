@@ -38,14 +38,14 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  psi+=v*Math.tan(steer*lock)/2.6*dt+k*ds*(1-HELP[help].bends*ruts);
  psi-=(psi*2.2*Math.sign(v||1)+(L-.05)*.65*Math.sign(v||1))*hold*dt;
  psi=Math.max(-1.2,Math.min(1.2,psi));
- S=Math.max(0,S+ds);L+=v*Math.sin(psi)*dt;
+ S=Math.max(0,S+ds);L+=v*Math.sin(psi)*dt*(slip&&v*psi>0?.55:1); // a wheel over the edge digs in, so the jeep slides out more slowly than it drives
  const edge=rightEdge(S)-.77;
  for(const p of LEDGE)if(S>p-40&&S<p-37&&v>0)say('Narrow ledge ahead. Slowly!',1.8);
  const wall=leftEdge(S)+JEEP;
  if(L<wall){const into=-v*Math.sin(psi);if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1;bump('wall',into)}
   else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt;bump('scrape',dt)}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
  hit-=dt;
- if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt;panic+=16*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:key.V&&v<0&&HELP[help].rescue?-.7*HELP[help].rescue:.22)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
+ if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt*.9;panic+=9*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:key.V&&v<0&&HELP[help].rescue?-.7*HELP[help].rescue:.12)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
   if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! "Khaaai!"',2);crash.start()}}else slip=0;
  if(Math.abs(v)>4.5&&rough.some(([a,b])=>S>a&&S<b))bump('stones',(Math.abs(v)-4)*dt*.35);
  // passengers only panic near the edge

@@ -118,11 +118,9 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
    if(it.wheel){it.o.position.copy(it.p);it.o.quaternion.copy(it.q)}else{it.o.quaternion.copy(it.q);it.o.position.copy(it.p).sub(w1.copy(it.mid).setX(it.mid.x*NARROW).applyQuaternion(it.q))}}
   for(const[sw,k]of[[rocks,.5],[shards,.3]]){if(!sw.m.visible)continue;sw.list.forEach((a,i)=>{if(a.on){if(a.t<6)fly(a,dt,a.size*k,.35);sc.set(a.size,a.size*(sw===shards?.35:.8),a.size)}else sc.set(0,0,0);sw.m.setMatrixAt(i,mt.compose(a.p,a.q,sc))});sw.m.instanceMatrix.needsUpdate=true}}
  function smokeStep(dt){for(const o of puffs){if(!o.visible)continue;o.age+=dt;const k=o.age/o.life;if(k>=1){o.visible=false;continue}o.v.multiplyScalar(Math.exp(-dt*(o.smoke?.4:1.8)));o.position.addScaledVector(o.v,dt);o.scale.setScalar(o.size*(.5+k*o.grow));o.material.opacity=o.top*Math.min(1,k*8)*(1-k)}}
- // ---------- phases: tip (slow motion), tumble, rest (two seconds), fade ----------
+ // ---------- phases: tip, tumble, rest (two seconds), fade ----------
  let lipTo=0;const fade=$('fade');let puffT=0;
  const api={get phase(){return phase},get hits(){return hits},get gone(){return gone},get level(){return level},pos,vel,get held(){return held},ground,
-  // slow motion at the tipping point, then back to full speed
-  pace:()=>phase==='tip'||phase==='tumble'?.26+.74*ease(.4,1.05,t):1,
   start(){phase='tip';t=still=hits=held=settle=scrape=0;lastBig=-9;engine=true;me.updateMatrixWorld();q.copy(me.quaternion);pos.copy(COM).applyQuaternion(q).add(me.position);
    const p=at(S),y=p.th-psi*DROP,c=Math.sin(p.g);st.s=S;lip=rightEdge(S)+.08;lipTo=Math.min(lip,L+.12); // the edge crumbles away under it
    // it leaves with the speed and direction it had
