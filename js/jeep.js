@@ -29,6 +29,7 @@ function rider(shirt,cap){const k=kit(false),skin='#a87350';
  if(cap){k.put(new THREE.CylinderGeometry(.15,.16,.06,12),'#c9b48e',0,.55,0);k.put(new THREE.CylinderGeometry(.125,.15,.05,12),'#d8c6a4',0,.6,0)}
  else{const hair=new THREE.SphereGeometry(.148,12,7,0,7,0,1.5);hair.scale(.95,1.1,1);k.put(hair,'#1f1815',0,.49,-.015)}
  return k.geo().translate(0,-.13,0)}
+const NARROW=.85;
 function jeep(color,number,cloth='#a39878'){const g=new THREE.Group(),b=new THREE.Group();g.body=b;g.add(b);g.wheels=[];g.brake=[];g.rev=[];g.glow=[];g.fronts=[];g.riders=[];
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(4,6),new THREE.MeshBasicMaterial({map:soft('rgba(12,10,9,.95)','rgba(20,18,16,0)'),transparent:true,depthWrite:false,fog:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.08;g.add(sh);
  const p=kit(),m=kit(),cl=kit(),BLK='#262524',MET='#55524c',IN='#3b3833';
@@ -88,6 +89,8 @@ function jeep(color,number,cloth='#a39878'){const g=new THREE.Group(),b=new THRE
   lamp(.13,.17,'#5a1512',x*.86,1.2,'#ff2010',1.2,g.brake);lamp(.13,.1,'#8d8a88',x*.86,1.05,'#f4f8ff',1,g.rev)}
  for(const[x,z,c,cap]of[[-.4,-.15,'#8c98a3',1],[.4,-.15,'#a8483f',0],[-.12,-1,'#3f7f7a',0]]){const r=new THREE.Mesh(rider(c,cap),skinMat);r.position.set(x,1.45,z);b.add(r);g.riders.push(r)}
  for(const x of[-.95,.95])for(const z of[1.05,-1.05]){const k=new THREE.Mesh(wheelGeo,mattMat);k.position.set(x,.47,z);k.rotation.order='YXZ';g.add(k);g.wheels.push(k);if(z>0)g.fronts.push(k)}
+ // the parts above are laid out wide; NARROW brings the whole jeep to its real width, keeping wheels round and people in proportion
+ b.scale.x=NARROW;spare.scale.z/=NARROW;for(const r of g.riders)r.scale.x/=NARROW;for(const w of g.wheels)w.position.x*=NARROW;sh.scale.x=NARROW;
  g.rotation.order='YXZ';g.traverse(o=>{if(o.isMesh&&o.material!==glassMat&&!o.material.transparent)o.castShadow=o.receiveShadow=true});b.children.forEach(o=>{if(o.material===clothMat)o.castShadow=false});
  // headlight beams in the dusty air, and their pool of light on the road
  for(const x of[-.44,.44]){const c=new THREE.Mesh(beamGeo,beamMat);c.position.set(x,1.12,1.75);b.add(c)}const pool=new THREE.Mesh(new THREE.PlaneGeometry(4.2,7.5),poolMat);pool.rotation.x=-Math.PI/2;pool.position.set(0,.13,6);g.add(pool);

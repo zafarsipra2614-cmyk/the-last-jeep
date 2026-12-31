@@ -11,11 +11,11 @@ const road=[];
 function at(s){const i=Math.max(0,Math.min(road.length-2.001,s+40)),a=road[i|0],b=road[(i|0)+1],f=i%1,m=k=>a[k]+(b[k]-a[k])*f;return{x:m('x'),y:m('y'),z:m('z'),th:m('th'),g:m('g')}}
 function world(s,l,up=0){const p=at(s);return new THREE.Vector3(p.x-Math.cos(p.th)*l*DROP,p.y+up,p.z+Math.sin(p.th)*l*DROP)}
 const ease=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
-// The jeep is 2.27 m wide. The road is 2.75 m, and only 2.45 m on the ledges.
-const JEEP=1.1,inBay=s=>s>BAY-11&&s<BAY+11;
-const leftEdge=s=>-1.35-3*ease(17,10,Math.abs(s-BAY))-4.2*ease(END+1,END+7,s);
+// The jeep is 1.93 m wide. The road is 3.1 m, and 2.7 m on the ledges. JEEP is half its width against the wall.
+const JEEP=.95,inBay=s=>s>BAY-11&&s<BAY+11;
+const leftEdge=s=>-1.5-2.85*ease(17,10,Math.abs(s-BAY))-4.2*ease(END+1,END+7,s);
 const LEDGE=[95,150,205,330,405,478];
-const rightEdge=s=>1.4-.3*Math.max(0,...LEDGE.map(p=>ease(18,10,Math.abs(s-p))));
+const rightEdge=s=>1.6-.4*Math.max(0,...LEDGE.map(p=>ease(18,10,Math.abs(s-p))));
 const rough=[];
 for(const a of[55,120,175,300,362,430])rough.push([a,a+22]);
 // height of the road above the river, for the display

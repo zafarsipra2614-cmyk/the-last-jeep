@@ -22,3 +22,13 @@ canvas{display:block}
 /* sideways phones: smaller menu that scrolls instead of cutting off the title */
 #menu{overflow-y:auto}#menu{z-index:3}
 @media (max-height:520px){#menu{justify-content:flex-start;align-content:start;padding-top:14px;padding-bottom:14px}#menu h1{font-size:28px;margin:4px 0}#menu p{max-width:620px;font-size:14px;line-height:1.4;margin:6px 0}#menu #credit{margin-top:10px}}
+/* dials: above the steering pad when upright, between the pad and the pedals when sideways */
+#dials{position:fixed;left:12px;bottom:116px;display:flex;gap:4px;pointer-events:none;z-index:1}
+#dials svg{width:68px;height:68px;font-family:system-ui,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+#dials .face{fill:#0b0d10b8;stroke:#fff5;stroke-width:1.5}#dials .rim{fill:none;stroke:#fff6;stroke-width:6}#dials .tick{stroke:#fffb;stroke-width:2}
+#dials .needle{fill:#ff6b5e}#dials .hub{fill:#e8e6e0}#dials .num{fill:#fff;font-size:22px;font-weight:800}#dials .lab{fill:#fffd;font-size:14px;font-weight:700}
+#dials [data-state=warn] .face{fill:#8a5200d9;animation:dial .7s infinite alternate}#dials [data-state=red] .face{fill:#a01212e0}
+#dBrake[data-state=red] .face{animation:dial .3s infinite alternate}@keyframes dial{to{fill-opacity:.45}}
+@media (orientation:landscape){#dials{left:calc(50% + 13px);transform:translateX(-50%);bottom:12px}}
+@media (orientation:landscape) and (max-width:620px){#dials svg{width:62px;height:62px}}
+@media (min-width:900px) and (min-height:600px){#dials svg{width:92px;height:92px}}

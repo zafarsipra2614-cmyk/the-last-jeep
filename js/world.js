@@ -31,7 +31,8 @@ const rock=(side,turf)=>surface({vertexColors:true,side},{map:'rock',patch(sh){s
  vec3 grass=mix(vec3(.17,.098,.045),vec3(.27,.175,.075),patchy*1.3-.15);grass=mix(grass,vec3(.055,.062,.032),smoothstep(.62,.8,vnoise(vec3(vFogW.xz*.05,11.)))*.75)*(.75+1.7*near.g);
  diffuseColor.rgb*=mix(mix(stone,stones,splat*.7),grass,turf);`)}});
 const rockMat=rock(THREE.DoubleSide,'.75'),landMat=rock(THREE.FrontSide,'1.');landMat.normalMap=landMat.roughnessMap=null;landMat.roughness=.95;
-const gravelMat=surface({vertexColors:true},{map:'gravel'}),wallMat=surface({vertexColors:true},{map:'wall'});
+const roadMat=surface({vertexColors:true},{map:'rock'}),wallMat=surface({vertexColors:true},{map:'wall'});
+roadMat.map.rotation=1.05;roadMat.normalScale.set(.8,.8); // turn the rock layers so they break across the road, not along it
 // smooth repeatable noise, about -1 to 1
 const h2=(i,j)=>{const n=Math.sin(i*127.1+j*311.7)*43758.5453;return n-Math.floor(n)};
 function noise(x,y){const i=Math.floor(x),j=Math.floor(y),u=x-i,w=y-j,a=u*u*(3-2*u),b=w*w*(3-2*w);
@@ -48,8 +49,8 @@ function strip(points,material,size,step,facet){const n=points.length,CH=60;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));if(idx.length)g.setIndex(idx);g.computeVertexNormals();
   const o=new THREE.Mesh(g,material);o.receiveShadow=true;o.castShadow=facet;scene.add(o)}}
 const patch=(s,l)=>.93+.1*noise(s/7,l*.7);
-// gravel track: two worn wheel ruts with a loose stony crown, crumbling away at the lip
-strip([[0,.62,.03],[.1,.8,.05],[.17,.66,.0],[.3,.62,.0],[.38,.9,.05],[.5,1.02,.075],[.62,.9,.05],[.7,.62,.0],[.83,.66,.0],[.92,.95,.04],[1,.85,-.03]].map(([f,b,h],k)=>s=>{const a=leftEdge(s),r=rightEdge(s),mid=r-2.75,l=k===0?a:mid+(r-mid)*f+(k===10?.05+noise(s/1.7,5)*.10:0);return[Math.max(a,l),h+noise(s/1.3,k*3)*.012,b*patch(s,l),-.1+.4*noise(s/19,3)]}),gravelMat,2.6,1,false);
+// bare rock track: two worn wheel ruts with a lumpy crown, crumbling away at the lip
+strip([[0,.62,.03],[.1,.8,.05],[.17,.66,.0],[.3,.62,.0],[.38,.9,.05],[.5,1.02,.075],[.62,.9,.05],[.7,.62,.0],[.83,.66,.0],[.92,.95,.04],[1,.85,-.03]].map(([f,b,h],k)=>s=>{const a=leftEdge(s),r=rightEdge(s),mid=r-3.1,l=k===0?a:mid+(r-mid)*f+(k===10?.05+noise(s/1.7,5)*.10:0);return[Math.max(a,l),h+noise(s/1.3,k*3)*.012+(b>.7?noise(s/.8,k*7+3)*.03:0),(b*.4+.85)*patch(s,l),-.1+.4*noise(s/19,3)]}),roadMat,4.2,.6,false);
 // the cut rock face, with overhangs that lean out over the jeep
 const OVER=[[72,1],[168,.8],[318,1],[395,.75],[500,.7]],overhang=s=>OVER.reduce((m,[p,a])=>Math.max(m,a*ease(15,4,Math.abs(s-p))),0);
 strip([0,.7,1.6,2.8,4.2,6,8.2,10.5,13,16,20,25,31,38,46].map((h,k)=>s=>{const e=leftEdge(s),jut=rocky(s/5,h/3.6+20),big=noise(s/21,h/15+7),o=overhang(s)*ease(4.5,8.5,h)*ease(27,12,h);
@@ -143,8 +144,8 @@ const straw=c=>c.setHSL(.09+rnd()*.035,.42+rnd()*.15,.27+rnd()*.2).convertSRGBTo
 const greys=c=>{const b=.72+rnd()*.42,w=rnd()*.05;return c.setRGB(b*.56,b*.53,b*.50-w)};
 const stoneMat=surface({},{map:'gravel'});
 const loose=[],rubble=[],kerb=[],bushes=[],tufts=[];
-for(let i=0;i<900;i++){const s=rnd()*(N-60),r=.02+rnd()*.045;loose.push([world(s,leftEdge(s)+rnd()*2.7,r*.4),r*1.2,r*.7,r,s])}
-for(const[a,b]of rough)for(let i=0;i<95;i++){const r=.04+rnd()*rnd()*.17,s=a+rnd()*(b-a);loose.push([world(s,leftEdge(s)+.1+rnd()*2.5,r*.35),r*1.2,r*.75,r,s])}
+for(let i=0;i<900;i++){const s=rnd()*(N-60),r=.02+rnd()*.045;loose.push([world(s,leftEdge(s)+rnd()*3,r*.4),r*1.2,r*.7,r,s])}
+for(const[a,b]of rough)for(let i=0;i<95;i++){const r=.04+rnd()*rnd()*.17,s=a+rnd()*(b-a);loose.push([world(s,leftEdge(s)+.1+rnd()*2.8,r*.35),r*1.2,r*.75,r,s])}
 for(let s=0;s<N-50;s+=.62){
  if(rnd()<.42){const r=.1+rnd()*rnd()*.62;rubble.push([world(s,leftEdge(s)+.12-rnd()*.35-r*.35,r*.3),r*1.15,r*.85,r,s])}
  if(rnd()<.3){const d=1+rnd()*8,r=.2+rnd()*.55;rubble.push([world(s,rightEdge(s)+.3+d*.32,-wallH(s)-d*1.0),r*1.2,r,r,s])}
@@ -159,7 +160,7 @@ for(let s=0;s<N-50;s+=.62){
  const spread=start=>{const q=[start];while(q.length){const a=q.pop(),x=a%W,y=a/W|0;for(const[ok,b,rule]of[[x<W-1,a+1,right],[x>0,a-1,left],[y<ROWS-1,a+W,above],[y>0,a-W,below]]){if(!ok)continue;const m=cell[b]&allow(cell[a],rule);if(m&&m!==cell[b]){cell[b]=m;q.push(b)}}}};
  const buckets=[[],[],[],[],[],[]];for(let a=0;a<cell.length;a++)buckets[5].push(a);
  for(let left_=cell.length;left_>0;){let a=-1;for(let k=2;k<6&&a<0;k++)while(buckets[k].length){const i=rnd()*buckets[k].length|0,c=buckets[k][i];buckets[k][i]=buckets[k][buckets[k].length-1];buckets[k].pop();const n=bits(cell[c]);if(n===k){a=c;break}if(n>1)buckets[n].push(c)}
-  if(a<0)break;const y=a/W|0,s=(a%W)*.62,ruin=noise(s/14,71),wt=k=>k===E?[4.2,8,20][y]*(1.35-ruin)*(rightEdge(s)<1.3?6:1):k===SM?1.3:k===BIG?1:1.5;
+  if(a<0)break;const y=a/W|0,s=(a%W)*.62,ruin=noise(s/14,71),wt=k=>k===E?[4.2,8,20][y]*(1.35-ruin)*(rightEdge(s)<1.5?6:1):k===SM?1.3:k===BIG?1:1.5;
   const opts=kinds.filter(k=>cell[a]&k);let r=rnd()*opts.reduce((t,k)=>t+wt(k),0),pick=opts[0];for(const k of opts){pick=k;if((r-=wt(k))<=0)break}cell[a]=pick;spread(a);left_--}
  for(let a=0;a<cell.length;a++){const x=a%W,y=a/W|0,k=cell[a],s=x*.62;if(k===E||k===RS||bits(k)>1)continue;const long=k===LS,c=s+(long?.31:0),r=k===SM?.16:.21,h=.1+y*.27;
   kerb.push([world(c,rightEdge(c)+.14+rnd()*.05,h-.05),.2+rnd()*.05,r*(long?.8:.9),long?.74:k===SM?.30:.40,c,at(c).th])}}

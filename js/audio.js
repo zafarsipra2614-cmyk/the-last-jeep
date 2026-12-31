@@ -1,8 +1,8 @@
 // Engine, wind and heartbeat sound
 // sound: engine, wind and a heartbeat that speeds up near the edge
-let drone,ac,eng,wind,vol,muted=false,beat=0;
+let drone,engLow,engGain,ac,eng,wind,vol,muted=false,beat=0;
 function audio(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();vol=ac.createGain();vol.gain.value=muted?0:1;vol.connect(ac.destination);
- const lp=ac.createBiquadFilter();lp.frequency.value=260;const eg=ac.createGain();eg.gain.value=.09;eng=ac.createOscillator();eng.type='sawtooth';eng.connect(lp);lp.connect(eg);eg.connect(vol);eng.start();
+ const lp=ac.createBiquadFilter();lp.frequency.value=260;const eg=ac.createGain();eg.gain.value=.09;eng=ac.createOscillator();eng.type='sawtooth';eng.connect(lp);lp.connect(eg);eg.connect(vol);eng.start();engLow=lp;engGain=eg;
  const buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const src=ac.createBufferSource();src.buffer=buf;src.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=420;wind=ac.createGain();wind.gain.value=.03;src.connect(f);f.connect(wind);wind.connect(vol);src.start();
  // a low uneasy drone: two notes almost in tune, swelling near the edge

@@ -5,13 +5,14 @@
 <meta name="claude:search" content="The Last Jeep is a 3D driving game inspired by the Fairy Meadows road. Drive passengers up a narrow mountain track with a sheer drop, loose rocks and an oncoming jeep.">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<div id="vig"></div><div id="hud"><div id="row"><span id="dist">0 m</span><span>Passenger panic</span><span id="spd">0 km/h</span></div><div id="bar"><div id="fill"></div></div></div>
+<div id="vig"></div><div id="hud"><div id="row"><span id="dist">0 m</span><span>Passenger panic</span></div><div id="bar"><div id="fill"></div></div></div>
 <div id="say" role="status"></div>
 <div id="danger"></div><div id="pad" aria-label="Drag left or right to steer"><div id="knob">◀▶</div></div>
 <button class="b" id="G" aria-label="Accelerate">GAS</button><button class="b" id="B" aria-label="Brake">BRAKE</button><button class="b" id="V" aria-label="Reverse">REV</button>
 <button id="snd">Sound on</button><button id="gfx">Graphics</button>
 <div id="fps" aria-hidden="true">-- FPS</div><div id="drop" aria-live="off"></div>
-<div id="menu"><h1 id="h">THE LAST JEEP</h1><p id="p1">The real road to Fairy Meadows, 5.8 km above Raikot Bridge. Rock wall on your right. On your left, nothing, all the way down to the river. The road is barely wider than your jeep.</p><p id="p2">Go slowly and stay close to the wall. If another jeep comes, pull into the wide spot. Drag the round pad to steer; a small drag turns gently. Keys: arrows or WASD, Space to brake, S to reverse.</p><button id="go">Start driving</button><p id="credit">Road and river © OpenStreetMap contributors. Heights: Copernicus DEM © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p></div>
+<div id="dials"></div>
+<div id="menu"><h1 id="h">THE LAST JEEP</h1><p id="p1">The real road to Fairy Meadows, 5.8 km above Raikot Bridge. Rock wall on your right. On your left, nothing, all the way down to the river. The road is only a little wider than your jeep.</p><p id="p2">Go slowly and stay close to the wall. If another jeep comes, pull into the wide spot. Drag the round pad to steer; a small drag turns gently. Keys: arrows or WASD, Space to brake, S to reverse.</p><button id="go">Start driving</button><p id="credit">Road and river © OpenStreetMap contributors. Heights: Copernicus DEM © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- Plain scripts, loaded in this order -->
 <script src="js/boot.js"></script>
@@ -26,6 +27,7 @@
 <script src="js/input.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/post.js"></script>
+<script src="js/gauges.js"></script>
 <script src="js/render.js"></script>
 <script src="js/fps.js"></script>
 <script src="js/main.js"></script>
