@@ -4,7 +4,7 @@ function reset(){S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=345;ol=0;dan
 function say(t,d=2){note=t;noteT=d}
 $('go').onclick=()=>{audio();$('go').blur();$('menu').style.display='none';reset();state='drive'};
 function over(title,line){state='over';$('h').textContent=title;$('p1').textContent=line;$('p2').textContent='';$('go').textContent='Drive again';setTimeout(()=>{$('menu').style.display='flex'},900)}
-const RUT=.74,KEYRATE=7;
+const RUT=.74,KEYRATE=2.4,LOCK=.66; // LOCK: front wheel angle at full steering, in radians (38 degrees); keys wind on gradually, so a tap is a small turn
 // Engine speed follows effort: road speed, throttle, and how steep the climb is. Display and sound only.
 const RPM={idle:800,red:4000,max:5000},BRAKE={cold:20,warn:300,fade:400,max:600};
 const slowing=()=>state==='drive'&&!fall&&Math.abs(v)>.1&&!!(key.B||(key.V&&v>0)||(key.G&&!key.V&&v<0));
@@ -18,8 +18,8 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  {const h=brakeT>=BRAKE.fade?2:brakeT>=BRAKE.warn?1:brakeT<BRAKE.warn-40?0:Math.min(hot,1);if(h>hot&&!slip)say(h>1?'Brakes fading! Let them cool.':'Brakes getting hot! Ease off.',2.2);if(h<=hot||!slip)hot=h}
  if(fall){fall+=dt;return}
  // steer is positive towards the drop
- const want=DROP*(pad!==null?pad*Math.abs(pad)*.45+pad*.55:((key.R?1:0)-(key.L?1:0))*(inBay(S)?1:.34));
- const rate=Math.abs(want)<Math.abs(steer)||want*steer<0?4.5:pad!==null?7:KEYRATE;
+ const want=DROP*(pad!==null?pad*Math.abs(pad)*.45+pad*.55:(key.R?1:0)-(key.L?1:0));
+ const rate=Math.abs(want)<Math.abs(steer)||want*steer<0?7:pad!==null?7:KEYRATE;
  steer+=Math.max(-rate*dt,Math.min(rate*dt,want-steer));
  const stop=9*brakePower();
  if(key.B)v-=Math.sign(v)*Math.min(Math.abs(v),stop*dt);
@@ -28,12 +28,12 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  else v-=Math.sign(v)*Math.min(Math.abs(v),2.2*dt);
  v=Math.max(-3,Math.min(10,v));
  const k=(at(S+1).th-at(S).th)*DROP,ds=v*Math.cos(psi)*dt;
- const lock=.5-.022*Math.abs(v);
+ const lock=LOCK-.026*Math.abs(v);
  // the wheel ruts carry the jeep round part of each bend and pull it gently back to the middle; the driver must do the rest
- const ruts=inBay(S)?0:1,hold=ruts*(1-.75*Math.abs(steer))*Math.min(1,Math.abs(v)/2);
+ const ruts=inBay(S)?0:1,hold=ruts*Math.max(0,1-1.4*Math.abs(steer))*Math.min(1,Math.abs(v)/2);
  psi+=v*Math.tan(steer*lock)/2.6*dt+k*ds*(1-RUT*ruts);
  psi-=(psi*2.2*Math.sign(v||1)+(L-.05)*.65*Math.sign(v||1))*hold*dt;
- psi=Math.max(-.9,Math.min(.9,psi));
+ psi=Math.max(-1.2,Math.min(1.2,psi));
  S=Math.max(0,S+ds);L+=v*Math.sin(psi)*dt;
  const edge=rightEdge(S)-.77;
  for(const p of LEDGE)if(S>p-40&&S<p-37&&v>0)say('Narrow ledge ahead. Slowly!',1.8);
