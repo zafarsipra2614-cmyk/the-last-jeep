@@ -1,4 +1,4 @@
-// Every sound that is not the engine or a voice: tyres, stones, brakes, creaks, bushes, wind, river, horn and the crash.
+// Every sound that is not the engine or a voice: tyres, stones, brakes, creaks, bushes, horn and the crash.
 // Placeholders are built here in small pieces after the game has loaded; a recording of the same name in SOUNDS replaces one.
 const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rnd=(a,b)=>a+R()*(b-a);
  // a struck resonance: noise or a click pushed into a ringing filter. In a loop it wraps round, so there is no seam
@@ -20,10 +20,6 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    const n=SR*.08|0;for(let i=0;i<n;i++){const k=i/n,j=d.length-n+i;d[j]=d[j]*Math.cos(k*Math.PI/2)+d[i]*Math.sin(k*Math.PI/2)}return level(d.slice(n),.5)},
   // dry leaves: thousands of tiny ticks in soft gusts, with quiet in between
   bushes_rustle(){const d=sec(11),env=t=>{const w=k=>Math.sin(t/11*TAU*k+k*k);return Math.max(0,w(2)*.5+w(3)*.35+w(7)*.3)**1.6};for(let k=0;k<5200;k++){const t=R()*11,e=env(t);if(R()>e+.02)continue;ring(d,t,2100+R()**2*4300,.0012+R()*.004,(.15+R()**3)*(.3+e)*.16,26,true)}return d},
-  // wind: a low, hollow moan that rises and falls. Kept well under the hiss of falling water
-  wind_edge(){const d=sec(12),n=Float32Array.from(d,()=>R()*2-1),g=swell(1,2,3),b=swell(2,5);for(const[f0,f1,q,a]of[[150,250,9,1],[290,430,16,.5]]){let l=0,h=0,k=0,m=0;for(let p=0;p<2;p++)for(let i=0;i<d.length;i++){if(!(i&63)){const u=i/d.length,s=g(u);k=2*Math.sin(Math.PI*(f0+(f1-f0)*s)/SR);m=a*(.12+.88*s*(.6+.4*b(u)))/Math.sqrt(q)}const x=n[i]-l-h/q;h+=k*x;l+=k*h;if(p)d[i]+=h*m}}return level(d,.8)},
-  // the river, hundreds of metres down: only a dull, uneven murmur gets up here
-  river_far(){const d=sec(9),e=swell(2,3,5),f=swell(4,7,9);wash(d,60,190,1,u=>.5+.5*e(u));for(let k=0;k<260;k++)ring(d,R()*9,rnd(150,380),rnd(.012,.03),.05*R()*(.4+f(R())),160,true);return level(d,.7)},
   // a two-note truck horn
   horn(){const d=sec(1.6),L=1.05;[[392,1],[494,.9],[395,.5]].forEach(([f,a])=>{for(let h=1;h<13;h++){const g=a/Math.pow(h,.75)/(1+((h*f-1500)/1500)**2),o=R()*TAU;const w=TAU*f*h/SR,c=2*Math.cos(w);let y1=Math.sin(o-w),y2=Math.sin(o-2*w);for(let i=0;i<d.length;i++){const y=c*y1-y2;y2=y1;y1=y;d[i]+=y*g}}});for(let i=0;i<d.length;i++){const t=i/SR;d[i]*=Math.min(1,t*45)*(t>L?Math.exp(-(t-L)*22):1)}return level(d,.8,1.4)},
   // metal dragged over rock: rough catches of a few body resonances
@@ -70,10 +66,8 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    // the body creaks when it twists, most of all with a wheel over the edge
    const twist=Math.abs(ride.roll-wasRoll)/Math.max(dt,.001)*2.2+Math.abs(ride.pitch-wasPitch)/Math.max(dt,.001);wasRoll=ride.roll;wasPitch=ride.pitch;
    creak-=dt*(live?Math.min(2,twist*2.2+(slip?1.3:0)+.04*Math.min(2,sp)):0);if(creak<0){creak=.7+R()*1.8;shot('chassis_creak',.1+R()*.12+(slip?.08:0),slip?.85:1,cab)}
-   // the place: bushes by the wall, wind and river towards the drop
-   const edge=live?ease(-.6,1,(L-(rightEdge(S)-2.2))/1.5):0,rush=falling&&!dead?ease(3,22,crash.vel.length()):0;
-   loop('bushes_rustle',state==='menu'?0:falling?0:.5-.2*edge,1,air,.4);loop('wind_edge',state==='menu'?0:falling?.1+rush*.4:.05+edge*.5+danger*.2,1+rush*.35,air,.3);
-   loop('river_far',state==='menu'?0:falling?.07:.018+edge*.05,1,air,.4);
+   // the place: only the bushes. No wind and no river, by choice
+   loop('bushes_rustle',state==='menu'||falling?0:.5,1,air,.4);
    loop('metal_scrape',falling?grindTo*.5:0,.8+grindTo*.35,air,.04);
    // the other driver sounds his horn once as he comes round to you
    const gap=os-S;if(!live)passed=false;else if(!passed&&S>150&&gap<62&&gap>20){passed=true;const h=blow(.1,.89);if(h)h.s.stop(ac.currentTime+1.5)}}}})();

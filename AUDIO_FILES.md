@@ -46,7 +46,7 @@ Two or three takes of one line can be used in turn: voice_khai_1, voice_khai_2 a
 |---|---|
 | Tyres | gravel_slow, gravel_fast (10 s each, steady speed); stone_ping_1 to _6 |
 | Brakes and body | brake_rub, brake_squeal (5 s each); chassis_creak_1 to _5 |
-| Place | bushes_rustle (30 s, no water nearby); wind_edge (20 s); river_far (20 s); horn (1.5 s) |
+| Place | bushes_rustle (30 s, no wind or water in it); horn (1.5 s) |
 | Crash | metal_scrape (5 s); impact_big_1 to _4; impact_small_1 to _4; glass_1 to _3 |
 
 `python3 tools/add_recordings.py FOLDER` puts voices and short sounds into the game. Loops also need their ends joined first.

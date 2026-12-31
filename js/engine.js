@@ -68,7 +68,7 @@ const engine=(()=>{const SR=24000,TAU=Math.PI*2,data={};
   update(dt){if(!layers)build();clock+=dt;
    const falling=!!fall,run=state==='drive'&&!(falling&&(crash.hits>1||crash.phase==='rest'||crash.phase==='fade'));
    if(run!==on){on=run;if(on){once('start',.74);rise=-1.95;turn=900;out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(0,ac.currentTime,.02)}else if(state!=='menu'){once('stop',falling?.55:.9);set(out.gain,0,.05)}}
-   if(!on)return;rise+=dt;
+   if(!on)return;rise+=dt;if(falling&&rise<1)rise=1;
    // how hard it is pulling: throttle, the climb, and how far the engine still has to spin up
    const live=!falling,gas=live&&!key.B&&!!(key.G||key.V)&&!slowing(),way=v<-.1?-1:1,climb=Math.sin(at(S).g)*way,both=live&&key.B&&key.G;
    const want=falling?0:gas?Math.max(.35,Math.min(1,.55+climb*3+Math.max(0,3-Math.abs(v))*.1)):both?.8:0;load+=(want-load)*(1-Math.exp(-dt*(want>load?7:5)));
