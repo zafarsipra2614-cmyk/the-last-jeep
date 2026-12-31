@@ -1,0 +1,26 @@
+// Cameras. They read the jeep's state and never change it.
+// Places are given in road terms: metres along the road, metres across (positive = towards the drop), metres up.
+const VIEWS={},view='third';
+// Looking around: a swipe anywhere except the pad, the pedals and the buttons. Each finger is tracked by itself, so steering with
+// one thumb and swiping with the other both work. Letting go snaps the view back.
+const swipe={id:null,x:0,y:0,yaw:0,pitch:0,toYaw:0,toPitch:0};
+addEventListener('pointerdown',e=>{if(swipe.id!==null||e.button||state!=='drive'||!e.target.closest||e.target.closest('#pad,button,#menu'))return;swipe.id=e.pointerId;swipe.x=e.clientX;swipe.y=e.clientY});
+addEventListener('pointermove',e=>{if(e.pointerId!==swipe.id)return;const k=2.4/Math.min(innerWidth,innerHeight);swipe.toYaw=Math.max(-2.6,Math.min(2.6,(e.clientX-swipe.x)*k));swipe.toPitch=Math.max(-.5,Math.min(.6,(e.clientY-swipe.y)*k*.6))});
+const endSwipe=e=>{if(!e||e.pointerId===swipe.id){swipe.id=null;swipe.toYaw=swipe.toPitch=0}};
+for(const n of['pointerup','pointercancel'])addEventListener(n,endSwipe);addEventListener('blur',()=>endSwipe());
+// Reversing: 0 looks ahead, 1 looks back. It stays back until the jeep drives forward again.
+let back=0,backing=false;
+// Third person: raised and steady. No shake or roll; it only leans a little towards the drop near the edge.
+VIEWS.third=(dt,f)=>{const a=swipe.yaw-DROP*Math.PI*back,c=Math.cos(a),s=Math.sin(a)*DROP,p=swipe.pitch;
+ // it swings round on a circle, but never into the rock wall: there it stays over the road and only turns
+ const cs=S-9*c,cl=Math.max(leftEdge(cs)+.7,L*.4+f*1.3-9*s),y=(at(S).y+at(cs).y)/2;
+ cam.position.copy(world(cs,cl));cam.position.y=y+4.7+f*.7+p*5;
+ const t=world(S+7*c,L*.5+f*.4+7*s);t.y=t.y*.7+at(S).y*.3+.7-f*.9-p*7;cam.lookAt(t);return cam.aspect<1?70:54};
+// Going over: every view cuts to a wide shot out over the gorge, which sinks after the jeep with the river far below
+const fallShot=()=>{const f=fall,l=L+3.6*f+1.9*f*f;cam.position.copy(world(S-13,L+4+(l-L)*.42));cam.position.y=at(S).y+6-3.6*f*f;
+ cam.lookAt(me.position.clone().lerp(world(S+25,l+22,-75),.12));return cam.aspect<1?74:62};
+function camera(dt){const k=1-Math.exp(-dt*(swipe.id===null?9:16));swipe.yaw+=(swipe.toYaw-swipe.yaw)*k;swipe.pitch+=(swipe.toPitch-swipe.pitch)*k;
+ if(state!=='drive'||fall){backing=false;if(fall||state==='menu')back=0;endSwipe()}else if(v<-.3||(key.V&&v<=0))backing=true;else if(v>.3)backing=false;
+ back+=(+backing-back)*(1-Math.exp(-dt*4.5));
+ fear+=((fall?.75:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);
+ const fov=fall?fallShot():VIEWS[view](dt,Math.max(look,fear)*(1-back));if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}

@@ -4,6 +4,7 @@ function reset(){S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=345;ol=0;dan
 function say(t,d=2){note=t;noteT=d}
 $('go').onclick=()=>{audio();$('go').blur();$('menu').style.display='none';reset();state='drive'};
 function over(title,line){state='over';$('h').textContent=title;$('p1').textContent=line;$('p2').textContent='';$('go').textContent='Drive again';setTimeout(()=>{$('menu').style.display='flex'},900)}
+const FALL_SHOT=2.7; // seconds
 const RUT=.74,KEYRATE=2.4,LOCK=.66; // LOCK: front wheel angle at full steering, in radians (38 degrees); keys wind on gradually, so a tap is a small turn
 // Engine speed follows effort: road speed, throttle, and how steep the climb is. Display and sound only.
 const RPM={idle:800,red:4000,max:5000},BRAKE={cold:20,warn:300,fade:400,max:600};
@@ -16,7 +17,8 @@ function machine(dt){const live=state==='drive'&&!fall,way=v<-.1||(key.V&&!key.G
 const brakePower=()=>1-.6*Math.max(0,Math.min(1,(brakeT-BRAKE.fade)/150));
 function step(dt){time+=dt;noteT-=dt;machine(dt);
  {const h=brakeT>=BRAKE.fade?2:brakeT>=BRAKE.warn?1:brakeT<BRAKE.warn-40?0:Math.min(hot,1);if(h>hot&&!slip)say(h>1?'Brakes fading! Let them cool.':'Brakes getting hot! Ease off.',2.2);if(h<=hot||!slip)hot=h}
- if(fall){fall+=dt;return}
+ // after the fall has been shown, the stage starts again by itself
+ if(fall){fall+=dt;if(fall>FALL_SHOT)reset();return}
  // steer is positive towards the drop
  const want=DROP*(pad!==null?pad*Math.abs(pad)*.45+pad*.55:(key.R?1:0)-(key.L?1:0));
  const rate=Math.abs(want)<Math.abs(steer)||want*steer<0?7:pad!==null?7:KEYRATE;
@@ -42,7 +44,7 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
   else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
  hit-=dt;
  if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt;panic+=16*dt;L+=(steer<-.1?steer*2.2:.22)*dt;if(steer<-.1)psi=Math.min(psi,0);
-  if(slip>1.9||L>edge+1){fall=.01;say('');over('OVER THE EDGE','The jeep went down the gorge. Keep your '+(DROP<0?'left':'right')+' wheels on the track.')}}else slip=0;
+  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! Keep your '+(DROP<0?'left':'right')+' wheels on the track.',FALL_SHOT)}}else slip=0;
  // passengers only panic near the edge
  danger=Math.max(0,Math.min(1,(L-(edge-.55))/.55));
  if(danger>.6&&v>.5){panic+=danger*3*Math.min(3,v*v/25)*dt;if(noteT<=0)say(`"Khai! ${SAFE[0].toUpperCase()+SAFE.slice(1)}, ${SAFE}!"`,1)}

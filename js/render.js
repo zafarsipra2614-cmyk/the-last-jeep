@@ -1,5 +1,5 @@
 // Per-frame effects, camera and HUD
-const camPos=new THREE.Vector3(),dust=Array.from({length:26},()=>{const p=sprite('#c9c0b2',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0;
+const dust=Array.from({length:26},()=>{const p=sprite('#c9c0b2',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0;
 function fx(dt,y){spin+=v*dt/.47;for(const w of me.wheels)w.rotation.x=spin;for(const w of me.fronts)w.rotation.y=-steer*LOCK*DROP;
  const bumpy=Math.min(1,Math.abs(v)/6);me.riders.forEach((r,i)=>{r.position.y=1.45+Math.sin(spin*1.7+i*2)*.04*bumpy;r.rotation.z=(-steer*.14*bumpy-danger*.16)*DROP});
  dt0+=dt;if(state==='drive'&&Math.abs(v)>2&&dt0>.06){dt0=0;const p=dust[di++%dust.length];p.age=0;p.position.copy(world(S-1.7,L+(di%2?.72:-.72),.3))}
@@ -36,13 +36,7 @@ function render(dt){tension(dt);const here=at(S),th=here.th,y=th-psi*DROP;fx(dt,
  qTo.setFromAxisAngle(UP,y).multiply(qA.setFromAxisAngle(SIDE,-here.g+(fall?fall*.7:0))).multiply(qA.setFromAxisAngle(FWD,camber*DROP));
  if(dt&&state!=='menu')me.quaternion.slerp(qTo,1-Math.exp(-dt*16));else me.quaternion.copy(qTo);
  const ot=at(os);other.visible=os>-15;other.position.copy(world(os,Math.min(ol,rightEdge(os)-.8)));other.rotation.set(ot.g,ot.th+Math.PI,0);
- // camera: low and close on the wall side, always showing the void; near the edge it swings out over the drop and looks down
- fear+=((fall?.75:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);const f=Math.max(look,fear),shake=.012+Math.min(.03,Math.abs(v)*.002)+f*.03;
- const want=fall?world(S-6.5,rightEdge(S)+1.6+Math.min(2.6,fall*1.6),4.6):world(S-7.6+f*2,L*.5-.35+f*2.3,3.55+f*1.5);if(!camPos.lengthSq()||state==='menu')camPos.copy(want);else camPos.lerp(want,Math.min(1,dt*(fall?2.4:4.5)));
- cam.position.copy(camPos);cam.position.x+=noise(flap*2.1,1)*shake;cam.position.y+=noise(flap*2.6,5)*shake;
- cam.lookAt(fall?me.position:world(S+7-f*4.5,.75+L*.5+f*.8,.55-f*1.6));
- cam.rotateZ((noise(flap*.7,9)*.010+(slip&&!fall?-Math.min(.13,slip*.13):0)*-DROP));
- const fov=(cam.aspect<1?72:56)+f*9;if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
+ camera(dt);
  peaks.position.copy(cam.position).multiplyScalar(.95);
  draw(dt);
  $('dist').textContent=Math.max(0,Math.round(END-S))+' m left';gauges();$('drop').textContent=Math.round(fallHeight[Math.min(fallHeight.length-1,S/5|0)])+' m drop';
