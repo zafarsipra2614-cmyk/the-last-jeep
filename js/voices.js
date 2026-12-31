@@ -1,5 +1,5 @@
 // Spoken lines: the co-driver and the passengers. This only listens to the messages the game shows and plays the matching line,
-// if there is one in SOUNDS (js/lines.js). While somebody speaks, the engine and effects are turned down.
+// if there is one in SOUNDS (js/recordings.js). While somebody speaks, the engine and effects are turned down.
 const voices=(()=>{
  // message on the screen, line to play, seconds before the same line may be heard again
  const LINES=[[/bismillah/,'start',5],[/^WHEEL OVER/,'edge',4],[/^"Khai!/,'khai',6],[/^Narrow ledge/,'ledge',6],[/deewar/,'wall',4],[/getting hot/,'hot',8],[/fading/,'fading',8],[/Shabash/,'pass',12],[/^Pull /,'bay',9],[/^No room/,'back',7],[/^Bumper/,'nose',4]],URGENT={edge:1,back:1};
