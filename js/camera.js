@@ -1,6 +1,6 @@
 // Cameras. They read the jeep's state and never change it.
 // Places are given in road terms: metres along the road, metres across (positive = towards the drop), metres up.
-const VIEWS={},NAMES={third:'Third person',driver:'Driver',hood:'Hood'};let view='third';
+const VIEWS={},NAMES={third:'Third person',driver:'Driver',hood:'Hood',chase:'Chase'};let view='third';
 // Looking around: a swipe anywhere except the pad, the pedals and the buttons. Each finger is tracked by itself, so steering with
 // one thumb and swiping with the other both work. Letting go snaps the view back.
 const swipe={id:null,x:0,y:0,yaw:0,pitch:0,toYaw:0,toPitch:0};
@@ -28,6 +28,15 @@ VIEWS.driver=dt=>{lean+=((key.E&&!backing?1:0)-lean)*(1-Math.exp(-dt*7));const q
 VIEWS.hood=()=>{const up=ease(0,.55,back),over=ease(.3,1,back),b=me.body;me.updateMatrixWorld();
  cam.position.set(0,1.63+up*.95-ease(.6,1,back)*.3,.76-over*2.5);b.localToWorld(cam.position);
  eHead.set(-.10-.2*over,Math.PI+Math.PI*back-steer*DROP*.05*(1-back),0);cam.quaternion.copy(me.quaternion).multiply(b.quaternion).multiply(qHead.setFromEuler(eHead));return cam.aspect<1?80:60};
+// Chase: low and loose, like someone running behind with a camera. It lags when the jeep pulls away or swerves, shakes with speed
+// and stones, and near the edge it swings out over the drop. The lag is kept in road terms, so it can never cut through the rock.
+let trail=null;
+VIEWS.chase=(dt,f)=>{const a=Math.PI*back,c=Math.cos(a),want={s:S-(5.6-f*.8)*c,l:L*.9+.35+f*1.5+Math.sin(a)*5,h:2.45+f*1.2,ts:S+6*c,tl:L*.6+f*.5};
+ if(!trail||Math.abs(trail.s-want.s)>16)trail=want;else for(const[k,r]of[['s',3.2],['l',2.1],['h',3],['ts',5],['tl',2.6]])trail[k]+=(want[k]-trail[k])*(1-Math.exp(-dt*r));
+ const j=Math.min(1,Math.abs(v)/8)*(rough.some(([p,q])=>S>p&&S<q)?1.9:1)+f*.6,n=(k,w)=>noise(flap*w,k)*j,s=trail.s;
+ cam.position.copy(world(s,Math.max(leftEdge(s)+.55,trail.l)+n(1,3.1)*.07,trail.h+n(5,4.3)*.08));
+ const t=world(trail.ts,trail.tl+n(12,2.3)*.12,1.35-f*1.5+n(17,2.9)*.12);cam.lookAt(t);
+ cam.rotateZ(n(23,1.9)*.028+(trail.l-want.l)*DROP*.03*(1-back)+(slip?Math.min(.12,slip*.12)*DROP:0));return(cam.aspect<1?76:60)+Math.min(8,Math.abs(v)*.8)};
 // Going over: every view cuts to a wide shot out over the gorge, which sinks after the jeep with the river far below
 const fallShot=()=>{const f=fall,l=L+3.6*f+1.9*f*f;cam.position.copy(world(S-13,L+4+(l-L)*.42));cam.position.y=at(S).y+6-3.6*f*f;
  cam.lookAt(me.position.clone().lerp(world(S+25,l+22,-75),.12));return cam.aspect<1?74:62};
@@ -41,4 +50,5 @@ function camera(dt){const k=1-Math.exp(-dt*(swipe.id===null?9:16));swipe.yaw+=(s
  back+=(+backing-back)*(1-Math.exp(-dt*4.5));
  fear+=((fall?.75:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);
  const inside=view==='driver'&&!fall,near=inside?.07:view==='hood'&&!fall?.12:.5;if(inside!==wasInside){wasInside=inside;cabin.show(inside);if(!inside)lean=0}if(near!==cam.near){cam.near=near;cam.updateProjectionMatrix()}
+ if(fall||view!=='chase')trail=null;
  const fov=fall?fallShot():VIEWS[view](dt,Math.max(look,fear)*(1-back));if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}
