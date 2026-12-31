@@ -5,7 +5,7 @@ const dirt=(sh,amount)=>{sh.vertexShader=sh.vertexShader.replace('#include <comm
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vO;float mud;'+NOISE.split('float fbm')[0]).replace('#include <map_fragment>',`#include <map_fragment>
  mud=clamp(smoothstep(1.05,.5,vO.y+(vnoise(vO*5.)-.5)*.5)*.95+smoothstep(.6,.95,vnoise(vec3(vO.x*7.,vO.y*1.6,vO.z*7.)))*.35+(vnoise(vO*23.)-.45)*.25,0.,1.)*${amount};`).replace('#include <color_fragment>',`#include <color_fragment>
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.175,.12)*(.7+.6*vnoise(vO*31.)),mud);`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,min(1.,mud*1.5));')};
-const paintMat=surface({vertexColors:true,roughness:.38,metalness:.35,envMapIntensity:.95},{rim:.2,patch(sh){dirt(sh,'.72')}});const mattMat=surface({vertexColors:true,roughness:.75},{rim:.12,patch(sh){dirt(sh,'.7 /* matt */')}});
+const paintMat=surface({vertexColors:true,roughness:.38,metalness:.35,envMapIntensity:.95},{rim:.2,patch(sh){dirt(sh,'.72');sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n// old paint: the sun gives a soft sheen, not a blinding patch\nreflectedLight.directSpecular=reflectedLight.directSpecular/(1.+3.5*reflectedLight.directSpecular);')}});const mattMat=surface({vertexColors:true,roughness:.75},{rim:.12,patch(sh){dirt(sh,'.7 /* matt */')}});
 // canvas: woven, sagging and creased, with light coming through it
 const clothMat=surface({vertexColors:true,roughness:.95},{sss:.35,glow:'#ffd9a0',rim:.1,patch(sh){dirt(sh,'.8');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {vec3 q=vec3(vO.x*4.+vO.y*2.,vO.y*7.,vO.z*3.5);float e=.05,a=vnoise(q);normal=normalize(normal+(vec3(vnoise(q+vec3(e,0,0)),vnoise(q+vec3(0,e,0)),vnoise(q+vec3(0,0,e)))-a)*7.*vec3(.6,.8,.6));}`)}});
@@ -43,7 +43,9 @@ function jeep(color,number,cloth='#a39878'){const g=new THREE.Group(),b=new THRE
  // bonnet tapering to a flat slotted grille
  const hood=new THREE.BoxGeometry(1.36,.36,1.1,6,1,1),hp=hood.attributes.position;for(let i=0;i<hp.count;i++){const f=(hp.getZ(i)+.55)/1.1,x=hp.getX(i);hp.setX(i,x*(1-.2*f));if(hp.getY(i)>0)hp.setY(i,.18+.06*(1-(x/.68)**2)-.05*f)}hood.computeVertexNormals();
  p.put(hood,color,0,1.15,1.08);p.box(1.14,.56,.06,color,0,1.02,1.65);
- for(const x of[-.3,.3])m.box(.03,.04,.12,MET,x,1.36,1.5);m.box(.9,.62,.9,BLK,0,.82,1.1);
+ for(const x of[-.3,.3])m.box(.03,.04,.12,MET,x,1.36,1.5);
+ // bonnet hinge along the middle, and pressed cooling slots
+ m.rod([0,1.388,.56],[0,1.34,1.62],.011,BLK);for(const x of[-1,1])for(let i=0;i<5;i++)p.box(.2,.018,.03,color,x*.27,1.374-i*.004,.82+i*.085,-.3);m.box(.9,.62,.9,BLK,0,.82,1.1);
  for(let i=-3;i<=3;i++){m.box(.055,.36,.03,'#0c0c0b',i*.085,1.05,1.675);if(i<3)m.box(.014,.38,.04,'#b9b6ad',(i+.5)*.085,1.05,1.685)}
  // frame, bumpers, tow hooks, steps, mud flaps
  for(const x of[-.42,.42])m.box(.12,.14,3.5,BLK,x,.6,0);m.box(1.5,.04,2.2,IN,0,.68,-.55);
