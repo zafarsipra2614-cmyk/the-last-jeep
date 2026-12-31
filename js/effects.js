@@ -7,6 +7,8 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
  function crack(d,t,cut,len,amp,wrap=false){const N=d.length,k=1-Math.exp(-TAU*cut/SR),h=1-Math.exp(-TAU*cut*.22/SR),n=SR*len*5|0,up=SR*.0004;let a=0,b=0,c=0,j=t*SR|0;for(let i=0;i<n;i++,j++){if(j>=N){if(!wrap)break;j-=N}a+=k*(R()*2-1-a);b+=k*(a-b);c+=h*(b-c);d[j]+=(b-c)*amp*Math.min(1,i/up)*Math.exp(-i/(SR*len))}}
  // one stone giving way under a tyre: a dull knock, then a few uneven cracks as it grinds and settles
  function crunch(d,t,size,wrap){crack(d,t,rnd(260,420),.007+size*.008,size*1.5,wrap);const n=2+R()*5|0;let u=t;for(let i=0;i<n;i++){crack(d,u,rnd(1300,3000)*(1.15-size*.4),rnd(.0012,.005),size*rnd(.7,2),wrap);u+=rnd(.004,.02)}}
+ // a big rock: a deep, heavy blow with a thick stony crack on top, then some of it crumbling
+ function boulder(d,t,size,wrap){crack(d,t,rnd(120,175),.03+size*.025,size*3.4,wrap);crack(d,t,rnd(330,520),.014+size*.012,size*3,wrap);crack(d,t,rnd(900,1500),.005,size*1.7,wrap);const n=3+R()*5|0;let u=t+.01;for(let i=0;i<n;i++){crack(d,u,rnd(450,1300),rnd(.003,.011),size*rnd(.4,1.3),wrap);u+=rnd(.01,.045)}}
  // coloured noise between two frequencies. twice round for a loop, so the join is smooth
  function wash(d,lo,hi,amp,env,wrap=true){const N=d.length,n=Float32Array.from({length:N},()=>R()*2-1),h=1-Math.exp(-TAU*hi/SR),l=1-Math.exp(-TAU*lo/SR);let a=0,b=0,c=0;for(let p=wrap?0:1;p<2;p++)for(let i=0;i<N;i++){a+=h*(n[i]-a);b+=h*(a-b);c+=l*(b-c);if(p)d[i]+=(b-c)*amp*env(i/N,i/SR)}}
  const level=(d,peak,soft=1)=>{let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]/m*soft)/Math.tanh(soft)*peak;return d},sec=s=>new Float32Array(SR*s|0);
@@ -16,6 +18,8 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
   // stones rolling and cracking under the tyres: separate crunches when slow, a dense rush when fast
   gravel_slow(){const d=sec(6),e=swell(3,7,11);for(let t=0;t<6;t+=rnd(.02,.11)*(1.5-e(t/6)))crunch(d,t%6,.18+.82*R()**2.5,true);wash(d,35,130,.25,u=>.3+.5*e(u));return level(d,.85,1.5)},
   gravel_fast(){const d=sec(5),e=swell(5,9,13);for(let t=0;t<5;t+=rnd(.008,.034))crunch(d,t%5,(.15+.85*R()**3)*(.6+.4*e(t/5)),true);wash(d,35,150,.45,u=>.5+.5*e(u));return level(d,.8,1.7)},
+  // at the edge: big stones shifting and grinding under the wheel
+  gravel_edge(){const d=sec(6),e=swell(2,5,9);for(let t=0;t<6;t+=rnd(.09,.3)*(1.4-.8*e(t/6)))boulder(d,t%6,.25+.75*R()**2,true);for(let t=0;t<6;t+=rnd(.03,.12))crunch(d,t%6,.12+.3*R(),true);return level(d,.9,1.6)},
   // rubber and lining rubbing, heard whenever the brakes work
   brake_rub(){const d=sec(3),e=swell(4,7,10);wash(d,350,1100,1,(u)=>.45+.55*e(u));return level(d,.6)},
   // hot brakes: a few close notes that beat against each other and waver
@@ -30,6 +34,8 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
  const SHOTS={
   // a stone on the underside: a dry knock on thick metal, with no ring
   stone_ping:[6,()=>{const d=sec(.16),z=rnd(.7,1);crack(d,0,rnd(1500,2300),.0016,1.1*z);crack(d,0,rnd(420,700),.007,2.2*z);crack(d,.001,rnd(170,260),.016,2.6*z);if(R()<.5)crack(d,rnd(.03,.07),rnd(500,900),.004,.8*z);return level(d,.75,1.3)}],
+  // a piece of the road edge breaking off: it cracks loose, then knocks its way down the cliff, further and further away
+  rock_fall:[5,()=>{const d=sec(2.6);boulder(d,0,1);boulder(d,rnd(.05,.12),.6);let t=rnd(.32,.5),k=.75;while(t<2.2&&k>.06){boulder(d,t,k);if(R()<.6)crunch(d,t+rnd(.03,.09),k*.5);t+=rnd(.16,.42);k*=rnd(.55,.8)}return level(d,.92,1.8)}],
   // a branch brushing past: a short, dry, papery rustle, now and then
   bushes_rustle:[4,()=>{const L=rnd(.5,1.1),d=sec(L+.1);for(let k=0;k<170;k++){const t=R()*L,e=Math.sin(Math.PI*t/L)**1.5;crack(d,t,rnd(1800,3600),rnd(.0008,.003),e*(.2+R()**3))}return level(d,.5)}],
   // the frame giving a low wooden groan as it twists
@@ -43,7 +49,7 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
  const work=()=>{const j=jobs.shift();if(!j)return;data[j[0]]=j[1]();setTimeout(work,25)};setTimeout(work,900);
  const get=n=>{if(buf[n]||!data[n])return buf[n];const b=ac.createBuffer(1,data[n].length,SR);b.copyToChannel(data[n],0);return buf[n]=b};
  // ---------- playing ----------
- let air,airCut,cab,hush,ready=false,last={},loops={},clock=0,inside=0,ping=.5,creak=1,wasRoll=0,leaf=5,hornS=null,still=0,passed=false,grindTo=0,dead=false;
+ let air,airCut,cab,hush,ready=false,last={},loops={},clock=0,inside=0,ping=.5,creak=1,wasRoll=0,leaf=5,rock=.25,hornS=null,still=0,passed=false,grindTo=0,dead=false;
  // air: outside the jeep, muffled from the driver's seat. cab: the jeep's own body, closer when you sit in it. hush: silence after a wreck
  function setup(){ready=true;hush=ac.createGain();hush.connect(mix.effects);airCut=ac.createBiquadFilter();airCut.type='lowpass';airCut.frequency.value=16000;airCut.Q.value=.3;air=ac.createGain();air.connect(airCut);airCut.connect(hush);cab=ac.createGain();cab.connect(hush);
   for(const n in SOUNDS)if(JOBS[n]||SHOTS[n.replace(/_\d+$/,'')])decode(n).then(b=>{buf[n]=b;if(loops[n]){loops[n].s.stop();delete loops[n]}}).catch(()=>{})}
@@ -62,8 +68,11 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    if(!live&&hornS)this.horn(false);
    // tyres
    const stony=live&&rough.some(([a,b])=>S>a&&S<b)?1:0,fast=ease(1.5,6,sp);
-   loop('gravel_slow',ease(.05,1.6,sp)*(1-fast*.75)*(.6+stony*.15),.8+sp*.035);loop('gravel_fast',fast*(.5+stony*.18),.84+sp*.018);
+   const brink=live?Math.max(slip?1:0,ease(.05,.7,danger)):0;loop('gravel_edge',brink*ease(.05,.8,sp)*.8,.85+sp*.03);
+   loop('gravel_slow',ease(.05,1.6,sp)*(1-fast*.75)*(1-brink*.6)*(.6+stony*.15),.8+sp*.035);loop('gravel_fast',fast*(.5+stony*.18),.84+sp*.018);
    ping-=dt*sp*(.05+stony*.3);if(ping<0){ping=.25+R()*1.3;shot('stone_ping',(.08+R()*R()*.26)*(.6+fast*.6),1,cab)}
+   // rocks break away from the edge, more often the further over you are
+   rock-=dt*brink*(sp>.1||slip?1:0)*(slip?1.5:1);if(rock<0){rock=.9+R()*1.5;shot('rock_fall',.5+R()*.3,.92)}if(!brink)rock=Math.min(rock,.25);
    // brakes: a dull rub when cool, a squeal that grows as they heat up
    const press=live&&slowing()?ease(.1,1.2,sp):0,heat=ease(110,BRAKE.fade,brakeT);
    loop('brake_rub',press*.16,.8+sp*.03);loop('brake_squeal',press*heat*(.05+.23*heat),.9+sp*.012+heat*.06,air,.05);

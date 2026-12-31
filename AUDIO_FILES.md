@@ -44,7 +44,7 @@ Two or three takes of one line can be used in turn: voice_khai_1, voice_khai_2 a
 
 | Group | Files |
 |---|---|
-| Tyres | gravel_slow, gravel_fast (10 s each, steady speed); stone_ping_1 to _6 |
+| Tyres | gravel_slow, gravel_fast (10 s each, steady speed); gravel_edge (big stones grinding, 10 s); rock_fall_1 to _5 (a big rock breaking off and falling); stone_ping_1 to _6 |
 | Brakes and body | brake_rub, brake_squeal (5 s each); chassis_creak_1 to _5 |
 | Place | bushes_rustle_1 to _4 (a branch brushing past, 1 s each, no wind or water); horn (1.5 s) |
 | Crash | metal_scrape (5 s); impact_big_1 to _4; impact_small_1 to _4; glass_1 to _3 |
