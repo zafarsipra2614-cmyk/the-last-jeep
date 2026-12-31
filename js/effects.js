@@ -67,7 +67,7 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    inside+=((view==='driver'&&!falling?1:0)-inside)*(1-Math.exp(-dt*6));set(airCut.frequency,16000*Math.pow(.055,inside));set(cab.gain,.55+inside*.55);
    if(!live&&hornS)this.horn(false);
    // tyres
-   const stony=live&&rough.some(([a,b])=>S>a&&S<b)?1:0,fast=ease(1.5,6,sp);
+   const stony=live&&onStones(S)?1:0,fast=ease(1.5,6,sp);
    const brink=live?Math.max(slip?1:0,ease(.05,.7,danger)):0;loop('gravel_edge',brink*ease(.05,.8,sp)*.8,.85+sp*.03);
    loop('gravel_slow',ease(.05,1.6,sp)*(1-fast*.75)*(1-brink*.6)*(.6+stony*.15),.8+sp*.035);loop('gravel_fast',fast*(.5+stony*.18),.84+sp*.018);
    ping-=dt*sp*(.05+stony*.3);if(ping<0){ping=.25+R()*1.3;shot('stone_ping',(.08+R()*R()*.26)*(.6+fast*.6),1,cab)}
@@ -83,6 +83,6 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    leaf-=dt*Math.min(1,sp/2);if(leaf<0){leaf=6+R()*9;shot('bushes_rustle',.1+R()*.07)}
    loop('metal_scrape',falling?grindTo*.5:0,.8+grindTo*.35,air,.04);
    // the other driver sounds his horn once as he comes round to you
-   const gap=os-S;if(!live)passed=false;else if(!passed&&S>150&&gap<62&&gap>20){passed=true;const h=blow(.1,.89);if(h)h.s.stop(ac.currentTime+1.5)}}}})();
+   const gap=os-S;if(!live)passed=false;else if(!passed&&S>STAGE.oncoming.when&&gap<62&&gap>20){passed=true;const h=blow(.1,.89);if(h)h.s.stop(ac.currentTime+1.5)}}}})();
 // what the crash asks for (see crash.js). Silence afterwards is part of it
 const sound={crunch(k){effects.shot(k>.42?'impact_big':'impact_small',Math.min(.95,.22+k*.75),1.12-k*.25)},clank(k){effects.shot('impact_small',k*1.1,1.45)},glass(k){effects.shot('glass',k*.8)},grind(k){effects.grind(k)},silence(){effects.grind(0);effects.wreck(!!fall)}};

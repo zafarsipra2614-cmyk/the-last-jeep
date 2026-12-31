@@ -33,7 +33,7 @@ VIEWS.hood=()=>{const up=ease(0,.55,back),over=ease(.3,1,back),b=me.body;me.upda
 let trail=null;
 VIEWS.chase=(dt,f)=>{const a=Math.PI*back,c=Math.cos(a),want={s:S-(5.6-f*.8)*c,l:L*.9+.35+f*1.5+Math.sin(a)*5,h:2.45+f*1.2,ts:S+6*c,tl:L*.6+f*.5};
  if(!trail||Math.abs(trail.s-want.s)>16)trail=want;else for(const[k,r]of[['s',3.2],['l',2.1],['h',3],['ts',5],['tl',2.6]])trail[k]+=(want[k]-trail[k])*(1-Math.exp(-dt*r));
- const j=Math.min(1,Math.abs(v)/8)*(rough.some(([p,q])=>S>p&&S<q)?1.9:1)+f*.6,n=(k,w)=>noise(flap*w,k)*j,s=trail.s;
+ const j=Math.min(1,Math.abs(v)/8)*(onStones(S)?1.9:1)+f*.6,n=(k,w)=>noise(flap*w,k)*j,s=trail.s;
  cam.position.copy(world(s,Math.max(leftEdge(s)+.55,trail.l)+n(1,3.1)*.07,trail.h+n(5,4.3)*.08));
  const t=world(trail.ts,trail.tl+n(12,2.3)*.12,1.35-f*1.5+n(17,2.9)*.12);cam.lookAt(t);
  cam.rotateZ(n(23,1.9)*.028+(trail.l-want.l)*DROP*.03*(1-back)+(slip?Math.min(.12,slip*.12)*DROP:0));return 60+Math.min(8,Math.abs(v)*.8)};

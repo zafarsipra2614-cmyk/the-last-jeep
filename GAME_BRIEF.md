@@ -11,6 +11,57 @@ A web driving game inspired by the Fairy Meadows jeep road (Raikot Bridge to Tat
 - Low, Medium and High graphics settings
 - Shareable score link and anonymous analytics
 
+## Stage design
+
+### All stages
+- A fall restarts the current stage
+- Three stars each; money from fares and tips buys cosmetics only
+- Passenger remarks in Roman Urdu; co-driver warns of hazards
+- Hazard distances are approximate
+
+### Easy: 400 m, clear morning, wide road, generous slip recovery
+| Metres | What happens |
+|---|---|
+| 0-80 | Boarding and basics |
+| 80-160 | First ledge |
+| 160-240 | Loose stones |
+| 240-320 | Oncoming jeep, easy passing spot |
+| 320-400 | Longer ledge, valley view |
+
+- Short on-screen hints on the first run only
+- Stars: finish, calm passengers, no scrapes
+
+### Medium: 500 m, sunset, glare, cloud below, narrower road, less recovery time
+| Metres | What happens |
+|---|---|
+| 0-80 | Narrow start |
+| 80-180 | Hairpins |
+| 180-260 | Goat herd, stop and horn |
+| 260-350 | Rushed section |
+| 350-430 | Oncoming jeep, reverse to passing spot |
+| 430-500 | Rockfall and washout |
+
+- At the goat stop, a yes/no offer of a bigger tip for beating a timer
+- Stars: finish, time target, no scrapes
+
+### Hard: 600 m, dusk to rain to night. Locked until Medium is finished
+| Metres | What happens |
+|---|---|
+| 0-100 | Rain and mud |
+| 100-200 | Hairpins, three-point turn |
+| 200-300 | Rockslide |
+| 300-400 | Steep climb, engine overheating, Low gear |
+| 400-500 | Fog, oncoming headlights |
+| 500-600 | Narrowest washed-out ledge |
+
+- Rockslide choice: wait (safe, slower) or squeeze past (quick, risky)
+- No edge stones, very little recovery time, passengers silent on the last ledge
+- Ending: fog clears to Nanga Parbat in moonlight above the lights of Tato
+- Stars: finish, no wheel slips, finish in driver view
+
+### Timer (for a leaderboard later)
+Add a run timer and record each result (stage, time, penalties, falls, game version). Keep this separate from the game logic so an online leaderboard can be added later. For now, save only personal best times on the device.
+
 ## Later, only if there is demand
 Online co-op: one driver, friends as passengers. Keep jeep controls and state separate from graphics so this can be added. No ads in release one.
 

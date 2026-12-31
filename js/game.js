@@ -1,12 +1,16 @@
 // Game state and rules
 let S,L,psi,v,steer,panic,slip,fall,os,ol,state='menu',danger=0,note='',noteT=0,time,hit,rpm=800,brakeT=20,hot=0;
-function reset(){S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=345;ol=0;danger=0;time=0;hit=0;rpm=800;brakeT=20;hot=0;say('Passengers: "Chalo ustad, bismillah!"',3);crash.reset()}
+// board: seconds until the passengers are in. rolling: the jeep has moved off. rub: still touching the wall. rubbed: for how long
+let board=0,rolling=false,rub=0,rubbed=0;const BOARDING=3.8;
+// first: a new run, with the passengers still waiting outside. After a fall they are already in
+function reset(first){board=first?BOARDING:0;rolling=false;rub=rubbed=0;S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=STAGE.oncoming.from;ol=0;danger=0;time=0;hit=0;rpm=800;brakeT=20;hot=0;if(first)noteT=0;else say(SETOFF,3);crash.reset();hub.emit(first?'start':'restart',STAGE_ID)}
+const SETOFF='Passengers: "Chalo ustad, bismillah!"';
 function say(t,d=2){note=t;noteT=d}
-$('go').onclick=()=>{audio();stage.enter();$('go').blur();$('menu').style.display='none';reset();state='drive'};
+$('go').onclick=()=>{audio();stage.enter();$('go').blur();$('menu').style.display='none';reset(true);state='drive'};
 function over(title,line){state='over';$('h').textContent=title;$('p1').textContent=line;$('p2').textContent='';$('go').textContent='Drive again';setTimeout(()=>{$('menu').style.display='flex'},900)}
 // Steering help, the player's choice. bends: how much of each bend the jeep takes by itself. centre: how strongly it returns to the
-// middle when the wheel is let go. rescue: extra pull back onto the road when a wheel is over the edge. Hard has none at all.
-const HELP={Easy:{bends:.74,centre:1,rescue:1},Medium:{bends:.35,centre:0,rescue:.5},Hard:{bends:0,centre:0,rescue:0}};let help='Medium';
+// middle when the wheel is let go. rescue: extra pull back onto the road when a wheel is over the edge. None has no help at all.
+const HELP={Full:{bends:.74,centre:1,rescue:1},Some:{bends:.35,centre:0,rescue:.5},None:{bends:0,centre:0,rescue:0}};let help='Some';
 const KEYRATE=2.4,LOCK=.66; // LOCK: front wheel angle at full steering, in radians (38 degrees); keys wind on gradually, so a tap is a small turn
 // Engine speed follows effort: road speed, throttle, and how steep the climb is. Display and sound only.
 const RPM={idle:800,red:4000,max:5000},BRAKE={cold:20,warn:300,fade:400,max:600};
@@ -21,16 +25,17 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  {const h=brakeT>=BRAKE.fade?2:brakeT>=BRAKE.warn?1:brakeT<BRAKE.warn-40?0:Math.min(hot,1);if(h>hot&&!slip)say(h>1?'Brakes fading! Let them cool.':'Brakes getting hot! Ease off.',2.2);if(h<=hot||!slip)hot=h}
  // over the edge the physics in crash.js takes over; when the wreck has been shown, the stage starts again by itself
  if(fall){fall+=dt;if(crash.step(dt))reset();return}
+ if(board>0){board-=dt;v=0;if(board<=0){board=0;say(SETOFF,3);hub.emit('aboard')}return}
  // steer is positive towards the drop
  const want=DROP*(pad!==null?pad*Math.abs(pad)*.45+pad*.55:(key.R?1:0)-(key.L?1:0));
  const rate=Math.abs(want)<Math.abs(steer)||want*steer<0?7:pad!==null?7:KEYRATE;
  steer+=Math.max(-rate*dt,Math.min(rate*dt,want-steer));
- const stop=9*brakePower();
+ const loose=onStones(S)?1:0,stop=9*brakePower()*(1-loose*.25); // loose stones roll under the tyres: weaker brakes
  if(key.B)v-=Math.sign(v)*Math.min(Math.abs(v),stop*dt);
  else if(key.G)v+=(v<0?stop:3.2)*dt;
  else if(key.V)v-=(v>0?stop:2.5)*dt;
  else v-=Math.sign(v)*Math.min(Math.abs(v),2.2*dt);
- v=Math.max(-3,Math.min(10,v));
+ v=Math.max(-3,Math.min(10,v));if(!rolling&&Math.abs(v)>.05){rolling=true;hub.emit('roll')}hub.emit('tick',dt);
  const k=(at(S+1).th-at(S).th)*DROP,ds=v*Math.cos(psi)*dt;
  const lock=LOCK-.026*Math.abs(v);
  // with help on, the wheel ruts carry the jeep round part of each bend and pull it gently back to the middle
@@ -38,23 +43,27 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  psi+=v*Math.tan(steer*lock)/2.6*dt+k*ds*(1-HELP[help].bends*ruts);
  psi-=(psi*2.2*Math.sign(v||1)+(L-.05)*.65*Math.sign(v||1))*hold*dt;
  psi=Math.max(-1.2,Math.min(1.2,psi));
- S=Math.max(0,S+ds);L+=v*Math.sin(psi)*dt*(slip&&v*psi>0?.55:1); // a wheel over the edge digs in, so the jeep slides out more slowly than it drives
+ S=Math.max(0,S+ds);L+=v*Math.sin(psi)*dt*(slip&&v*psi>0?STAGE.slip.slide:1); // a wheel over the edge digs in, so the jeep slides out more slowly than it drives
  const edge=rightEdge(S)-.77;
- for(const p of LEDGE)if(S>p-40&&S<p-37&&v>0)say('Narrow ledge ahead. Slowly!',1.8);
+ if(loose&&Math.abs(v)>5)L+=.06*(Math.abs(v)-5)*dt; // taken fast, the jeep slides outwards
  const wall=leftEdge(S)+JEEP;
- if(L<wall){const into=-v*Math.sin(psi);if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1;bump('wall',into)}
+ rub-=dt;if(L<wall){const into=-v*Math.sin(psi);
+  // a scrape counts once per touch, and again for every two seconds of dragging along the rock
+  if(into>.45||Math.abs(v)>1){if(rub<=0||rubbed>2){rubbed=0;scrape('wall')}rub=1.5;rubbed+=dt}
+if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1;bump('wall',into)}
   else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt;bump('scrape',dt)}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
  hit-=dt;
- if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt*.9;panic+=9*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:key.V&&v<0&&HELP[help].rescue?-.7*HELP[help].rescue:.12)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
-  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! "Khaaai!"',2);crash.start()}}else slip=0;
- if(Math.abs(v)>4.5&&rough.some(([a,b])=>S>a&&S<b))bump('stones',(Math.abs(v)-4)*dt*.35);
+ if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt*.9/STAGE.slip.grace;panic+=9*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:key.V&&v<0&&HELP[help].rescue?-.7*HELP[help].rescue:.12*STAGE.slip.creep)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
+  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! "Khaaai!"',2);crash.start();hub.emit('fall')}}else slip=0;
+ if(Math.abs(v)>4.5&&loose)bump('stones',(Math.abs(v)-4)*dt*.35);
  // passengers only panic near the edge
  danger=Math.max(0,Math.min(1,(L-(edge-.55))/.55));
- if(danger>.6&&v>.5){panic+=danger*3*Math.min(3,v*v/25)*dt;if(noteT<=0)say(`"Khai! ${SAFE[0].toUpperCase()+SAFE.slice(1)}, ${SAFE}!"`,1)}
+ if(danger>.6&&v>.5){panic+=danger*3*Math.min(3,v*v/25)*dt;if(noteT<=0)say('"Khai! Khai! Daayein, ustad!"',1)}
  // oncoming jeep waits unless you are tucked into the wide spot
- if(os>-20&&S>150){const tucked=inBay(S)&&L<-2.3,gap=os-S;
-  if(tucked){ol+=(.25-ol)*dt*2;os-=4*dt;if(noteT<=0&&gap>0)say('"Shabash. Let him pass."',1)}
-  else{ol+=(0-ol)*dt*2;if((gap>7&&os>BAY+20)||gap<-5)os-=4*dt;else if(noteT<=0&&gap<34)say(S>BAY+11?'No room! Reverse to the wide spot behind you.':`Pull ${SAFE} into the wide spot.`,1.2)}
-  if(gap<4.6&&gap>-4&&Math.abs(L-ol)<1.95){S=os-4.6;v=Math.min(v,0);if(hit<=0){hit=1.2;say('Bumper kiss! Back up.');bump('nose',1)}}}
- if(panic>=100){panic=100;over('PASSENGERS GOT OUT','They would rather walk. Stay further from the edge, and slow down where it is close.')}
- if(state==='drive'&&S>=END){const tip=Math.max(0,Math.round((100-panic)*20-time*3));over('YOU MADE IT!','Fare Rs 3000 + tip Rs '+tip+'. From here your passengers hike to Fairy Meadows.')}}
+ if(os>-20&&S>STAGE.oncoming.when){const tucked=inBay(S)&&L<-1.9,gap=os-S;
+  if(tucked){ol+=(.7-ol)*dt*2;os-=4*dt;if(noteT<=0&&gap>0)say('Co-driver: "Shabash! Guzarnay do."',1)}
+  else{ol+=(0-ol)*dt*2;if((gap>7&&os>BAY+20)||gap<-5)os-=4*dt;else if(noteT<=0&&gap<34)say(S>BAY+BAYHALF?'No room! Reverse to the wide spot behind you.':`Pull ${SAFE} into the wide spot.`,1.2)}
+  if(gap<4.6&&gap>-4&&Math.abs(L-ol)<1.95){S=os-4.6;v=Math.min(v,0);if(hit<=0){hit=1.2;say('Bumper kiss! "Peechay karo, peechay!"');scrape('bumper');bump('nose',1)}}}
+ if(panic>=100){panic=100;over('PASSENGERS GOT OUT','They would rather walk. Stay further from the edge, and slow down where it is close.');hub.emit('quit')}
+ if(state==='drive'&&S>=END){over('YOU MADE IT!','"Pohanch gaye! Shukriya, ustad."');hub.emit('finish',{panic,help})}}
+function scrape(kind){hub.emit('scrape',kind)}

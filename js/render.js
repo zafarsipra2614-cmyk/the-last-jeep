@@ -16,7 +16,7 @@ function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,sl
 const UP=new THREE.Vector3(0,1,0),SIDE=new THREE.Vector3(1,0,0),FWD=new THREE.Vector3(0,0,1),qTo=new THREE.Quaternion(),qA=new THREE.Quaternion();
 // springs: the body pitches under braking, rolls in bends and jolts over stones while each wheel follows the ground
 const ride={pitch:0,roll:0,lift:0,vp:0,vr:0,vl:0,lastV:0,acc:0},bumpAt=(s,l)=>(noise(s*1.9,l*4)*.6+noise(s*4.7,l*9)*.4);
-function suspension(dt){if(!dt)return;const stony=rough.some(([a,b])=>S>a&&S<b)?.062:.02,g=Math.min(1,Math.abs(v)/1.5),h=[];
+function suspension(dt){if(!dt)return;const stony=onStones(S)?.062:.02,g=Math.min(1,Math.abs(v)/1.5),h=[];
  me.wheels.forEach((w,i)=>{h[i]=bumpAt(S+w.position.z,w.position.x)*stony*g;w.position.y=.47+Math.max(-.05,h[i])});const f=(h[0]+h[2])/2,r=(h[1]+h[3])/2,a=(h[0]+h[1])/2,c=(h[2]+h[3])/2;
  ride.acc+=((v-ride.lastV)/dt-ride.acc)*Math.min(1,dt*8);ride.lastV=v;const turn=v*v*Math.tan(steer*.4)/2.6*DROP;
  for(let n=Math.ceil(dt/.012),q=dt/n;n--;){ride.vp+=((-ride.acc*.011+(r-f)*.55-ride.pitch)*130-ride.vp*9)*q;ride.vr+=((turn*.012+(c-a)*.6-ride.roll)*110-ride.vr*7)*q;ride.vl+=(((f+r)*.75-ride.lift)*150-ride.vl*9)*q;ride.pitch+=ride.vp*q;ride.roll+=ride.vr*q;ride.lift+=ride.vl*q}

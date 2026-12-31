@@ -133,5 +133,5 @@ const me=jeep('#093a37','GLT 4471','#a59678',true),other=jeep('#8f1712','GLT 120
 // a blue jeep already parked past the finish line
 {const p=jeep('#1f3fa0','GLT 3056','#6d6a58');p.position.copy(world(END+10,-3.9));p.rotation.set(-at(END+10).g,at(END+10).th,0)}
 // finish banner, slung between two poles
-{const G=new THREE.Group();G.position.copy(world(END,.05));G.rotation.y=at(END).th;scene.add(G);const w=2.95;for(const x of[-w/2,w/2]){const p=add(new THREE.CylinderGeometry(.06,.08,4.4,8),mat('#5a4030'),new THREE.Vector3(x,2,0),G);p.castShadow=true}
+{const G=new THREE.Group();G.position.copy(world(END,.05));G.rotation.y=at(END).th;scene.add(G);const w=WIDE-.15;for(const x of[-w/2,w/2]){const p=add(new THREE.CylinderGeometry(.06,.08,4.4,8),mat('#5a4030'),new THREE.Vector3(x,2,0),G);p.castShadow=true}
  const b=add(new THREE.PlaneGeometry(w,.62,12,2),mat('#c9a227',{flatShading:false}),new THREE.Vector3(0,3.7,0),G);const p=b.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)-.12*(1-(p.getX(i)*2/w)**2));b.castShadow=true}

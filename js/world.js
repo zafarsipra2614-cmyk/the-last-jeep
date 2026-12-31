@@ -50,9 +50,9 @@ function strip(points,material,size,step,facet){const n=points.length,CH=60;
   const o=new THREE.Mesh(g,material);o.receiveShadow=true;o.castShadow=facet;scene.add(o)}}
 const patch=(s,l)=>.93+.1*noise(s/7,l*.7);
 // bare rock track: two worn wheel ruts with a lumpy crown, crumbling away at the lip
-strip([[0,.62,.03],[.1,.8,.05],[.17,.66,.0],[.3,.62,.0],[.38,.9,.05],[.5,1.02,.075],[.62,.9,.05],[.7,.62,.0],[.83,.66,.0],[.92,.95,.04],[1,.85,-.03]].map(([f,b,h],k)=>s=>{const a=leftEdge(s),r=rightEdge(s),mid=r-3.1,l=k===0?a:mid+(r-mid)*f+(k===10?.05+noise(s/1.7,5)*.10:0);return[Math.max(a,l),h+noise(s/1.3,k*3)*.012+(b>.7?noise(s/.8,k*7+3)*.03:0),(b*.4+.85)*patch(s,l),-.1+.4*noise(s/19,3)]}),roadMat,4.2,.6,false);
+strip([[0,.62,.03],[.1,.8,.05],[.17,.66,.0],[.3,.62,.0],[.38,.9,.05],[.5,1.02,.075],[.62,.9,.05],[.7,.62,.0],[.83,.66,.0],[.92,.95,.04],[1,.85,-.03]].map(([f,b,h],k)=>s=>{const a=leftEdge(s),r=rightEdge(s),mid=r-WIDE,l=k===0?a:mid+(r-mid)*f+(k===10?.05+noise(s/1.7,5)*.10:0);return[Math.max(a,l),h+noise(s/1.3,k*3)*.012+(b>.7?noise(s/.8,k*7+3)*.03:0),(b*.4+.85)*patch(s,l),-.1+.4*noise(s/19,3)]}),roadMat,4.2,.6,false);
 // the cut rock face, with overhangs that lean out over the jeep
-const OVER=[[72,1],[168,.8],[318,1],[395,.75],[500,.7]],overhang=s=>OVER.reduce((m,[p,a])=>Math.max(m,a*ease(15,4,Math.abs(s-p))),0);
+const OVER=STAGE.overhangs,overhang=s=>OVER.reduce((m,[p,a])=>Math.max(m,a*ease(15,4,Math.abs(s-p))),0);
 strip([0,.7,1.6,2.8,4.2,6,8.2,10.5,13,16,20,25,31,38,46].map((h,k)=>s=>{const e=leftEdge(s),jut=rocky(s/5,h/3.6+20),big=noise(s/21,h/15+7),o=overhang(s)*ease(4.5,8.5,h)*ease(27,12,h);
  return[Math.min(e+(h>4?9:k?-.05:0),e-h*.26-Math.max(0,h-11)*.34-(k?.2+jut*Math.min(1.7,.3+h*.2)+big*Math.min(3.4,h*.22):0)+o*(h*.26+3.1+jut*1.2)),h+(k?noise(s/2.4,h+50)*Math.min(1,h*.24)-o*.6:0),((k===0?.5:k===1?.74:.96)+jut*.2)*(1-o*.25),.2+big*.6]}),rockMat,7,1.7,true);
 // the drop: a little dry-stone wall where the road was built out, bare rock elsewhere, then almost sheer into the gorge
@@ -133,7 +133,7 @@ function waterMat(river){const on={value:0},m=new THREE.MeshBasicMaterial({side:
  m.customProgramCacheKey=()=>river?'river':'puddle';return m}
 {const pos=[],uv=[],idx=[],R=RIVERLINE;let run=0;R.forEach((p,i)=>{const a=R[Math.max(0,i-1)],b=R[Math.min(R.length-1,i+1)],t=Math.atan2(b.x-a.x,b.z-a.z),w=7+noise(i/4,2)*2.5;run+=i?Math.hypot(p.x-R[i-1].x,p.z-R[i-1].z):0;for(const e of[-1,1]){pos.push(p.x+Math.cos(t)*w*e,p.y+1.2,p.z-Math.sin(t)*w*e);uv.push(run/10,e*w/10)}if(i){const q=i*2;idx.push(q-2,q,q-1,q-1,q,q+1)}});
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);scene.add(new THREE.Mesh(g,waterMat(true)))}
-const puddles=[[34,-.1],[112,.1],[251,-2.2],[290,0],[372,-.1],[424,.1]].map(([s,l],i)=>{const g=new THREE.PlaneGeometry(i===2?2.6:1.7,3.6+i%2);g.rotateX(-Math.PI/2);const o=new THREE.Mesh(g,waterMat(false));o.rotation.order='YXZ';o.rotation.set(-at(s).g,at(s).th,0);o.position.copy(world(s,l,.07));o.s=s;scene.add(o);return o});
+const puddles=STAGE.puddles.map(([s,l],i)=>{const g=new THREE.PlaneGeometry(i===2?2.6:1.7,3.6+i%2);g.rotateX(-Math.PI/2);const o=new THREE.Mesh(g,waterMat(false));o.rotation.order='YXZ';o.rotation.set(-at(s).g,at(s).th,0);o.position.copy(world(s,l,.07));o.s=s;scene.add(o);return o});
 // loose stones, rubble at the foot of the cliff, the stone kerb, and a few dry bushes (instanced to stay light on phones)
 const stone=new THREE.IcosahedronGeometry(1,0),dummy=new THREE.Object3D();
 {const p=stone.attributes.position;for(let i=0;i<p.count;i++){const k=.82+.3*h2(Math.round(p.getX(i)*9)+Math.round(p.getY(i)*9)*3,Math.round(p.getZ(i)*9));p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}stone.computeVertexNormals()}
@@ -145,8 +145,8 @@ const straw=c=>c.setHSL(.09+rnd()*.035,.42+rnd()*.15,.27+rnd()*.2).convertSRGBTo
 const greys=c=>{const b=.72+rnd()*.42,w=rnd()*.05;return c.setRGB(b*.56,b*.53,b*.50-w)};
 const stoneMat=surface({},{map:'gravel'});
 const loose=[],rubble=[],kerb=[],bushes=[],tufts=[];
-for(let i=0;i<900;i++){const s=rnd()*(N-60),r=.02+rnd()*.045;loose.push([world(s,leftEdge(s)+rnd()*3,r*.4),r*1.2,r*.7,r,s])}
-for(const[a,b]of rough)for(let i=0;i<95;i++){const r=.04+rnd()*rnd()*.17,s=a+rnd()*(b-a);loose.push([world(s,leftEdge(s)+.1+rnd()*2.8,r*.35),r*1.2,r*.75,r,s])}
+for(let i=0;i<900;i++){const s=rnd()*(N-60),r=.02+rnd()*.045;loose.push([world(s,leftEdge(s)+rnd()*(WIDE-.1),r*.4),r*1.2,r*.7,r,s])}
+for(const[a,b]of rough)for(let i=0;i<(b-a)*13;i++){const r=.045+rnd()**3*.2,s=a+rnd()*(b-a);loose.push([world(s,leftEdge(s)+.1+rnd()*(WIDE-.3),r*.35),r*1.2,r*.75,r,s])}
 for(let s=0;s<N-50;s+=.62){
  if(rnd()<.42){const r=.1+rnd()*rnd()*.62;rubble.push([world(s,leftEdge(s)+.12-rnd()*.35-r*.35,r*.3),r*1.15,r*.85,r,s])}
  if(rnd()<.3){const d=1+rnd()*8,r=.2+rnd()*.55;rubble.push([world(s,rightEdge(s)+.3+d*.32,-wallH(s)-d*1.0),r*1.2,r,r,s])}
@@ -161,7 +161,7 @@ for(let s=0;s<N-50;s+=.62){
  const spread=start=>{const q=[start];while(q.length){const a=q.pop(),x=a%W,y=a/W|0;for(const[ok,b,rule]of[[x<W-1,a+1,right],[x>0,a-1,left],[y<ROWS-1,a+W,above],[y>0,a-W,below]]){if(!ok)continue;const m=cell[b]&allow(cell[a],rule);if(m&&m!==cell[b]){cell[b]=m;q.push(b)}}}};
  const buckets=[[],[],[],[],[],[]];for(let a=0;a<cell.length;a++)buckets[5].push(a);
  for(let left_=cell.length;left_>0;){let a=-1;for(let k=2;k<6&&a<0;k++)while(buckets[k].length){const i=rnd()*buckets[k].length|0,c=buckets[k][i];buckets[k][i]=buckets[k][buckets[k].length-1];buckets[k].pop();const n=bits(cell[c]);if(n===k){a=c;break}if(n>1)buckets[n].push(c)}
-  if(a<0)break;const y=a/W|0,s=(a%W)*.62,ruin=noise(s/14,71),wt=k=>k===E?[4.2,8,20][y]*(1.35-ruin)*(rightEdge(s)<1.5?6:1):k===SM?1.3:k===BIG?1:1.5;
+  if(a<0)break;const y=a/W|0,s=(a%W)*.62,ruin=noise(s/14,71),wt=k=>k===E?[4.2,8,20][y]*(1.35-ruin)*(ledgeAt(s)>.1?6:1):k===SM?1.3:k===BIG?1:1.5;
   const opts=kinds.filter(k=>cell[a]&k);let r=rnd()*opts.reduce((t,k)=>t+wt(k),0),pick=opts[0];for(const k of opts){pick=k;if((r-=wt(k))<=0)break}cell[a]=pick;spread(a);left_--}
  for(let a=0;a<cell.length;a++){const x=a%W,y=a/W|0,k=cell[a],s=x*.62;if(k===E||k===RS||bits(k)>1)continue;const long=k===LS,c=s+(long?.31:0),r=k===SM?.16:.21,h=.1+y*.27;
   kerb.push([world(c,rightEdge(c)+.14+rnd()*.05,h-.05),.2+rnd()*.05,r*(long?.8:.9),long?.74:k===SM?.30:.40,c,at(c).th])}}
@@ -175,7 +175,7 @@ many(bush,surface({roughness:.9},{sss:.35,glow:'#c8e070',rim:.06}),bushes,c=>c.s
 {const k=kit(false),trees=[];for(let i=0;i<4;i++){const c=new THREE.ConeGeometry(.23-i*.047,.34,7,1);k.put(c,'#1d2a1c',0,.27+i*.19,0,0,i)}k.put(new THREE.CylinderGeometry(.02,.03,.3,5),'#2c2119',0,.1,0);
  for(let i=0;i<5200&&trees.length<620;i++){const s=rnd()*(N-60),side=rnd()<.6?1:-1,l=side*(24+rnd()*rnd()*620),p=world(s,l),q=o=>groundAt(p.x+o[0],p.z+o[1]);const y=q([0,0]),sl=Math.hypot(q([8,0])-y,q([0,8])-y)/8;
   if(sl>.95||noise(p.x/70,p.z/70)<.02)continue;const h=5+rnd()*8;trees.push([p.setY(y-.3),h*(.8+rnd()*.3),h,h*(.8+rnd()*.3),s])}
- for(const[s,l,y,h]of[[139,2.6,-3.4,5],[222,-3.2,5,5],[286,2.9,-4.2,5.5],[352,2.7,-3.6,4.5],[418,-3,4.6,4.5]])trees.push([world(s,l,y),h,h,h,s]);
+ for(const[s,l,y,h]of[[168,1.1,-3.4,5],[222,-3.2,5,5],[262,1.3,-4.2,5.5],[418,-3,4.6,4.5]])trees.push([world(s,l>0?rightEdge(s)+l:l,y),h,h,h,s]);
  many(k.geo(),surface({vertexColors:true,roughness:1}),trees,c=>c.setScalar(.7+rnd()*.7))}
 // The far mountains, Nanga Parbat (8,126 m) among them, also from real heights. Drawn back to front as a backdrop, with sun, snow and
 // haze worked out once here. They are shown at 1/20 size and distance, which looks identical and keeps depth precise.
@@ -187,7 +187,7 @@ const peaks=new THREE.Group();scene.add(peaks);peaks.scale.setScalar(.05);
   c.setRGB(.17,.115,.07).lerp(new THREE.Color(.05,.06,.04),ease(2500,3100,alt+nn*500)*ease(4000,3500,alt+nn*300)*.75).lerp(new THREE.Color(.17,.16,.155),ease(.75,.5,v.y)).lerp(snow,ease(2700,3350,alt+nn*420)*ease(.40,.62,v.y+.12));
   c.setRGB(c.r*(.42+l*2.1),c.g*(.47+l*1.95),c.b*(.56+l*1.75));const air=1-Math.exp(-d/15000),g=Math.max(0,(x*SUN.x+z*SUN.z)/d);c.lerp(new THREE.Color(.33+.2*g**6,.385+.15*g**6,.45+.1*g**6),air);
   // cloud wrapped round the high ridges
-  c.lerp(cloud,ease(.05,.5,noise(x/2600+4,z/2600)*.7+noise(x/900,z/900+3)*.4)*ease(1100,250,Math.abs(alt-4300-nn*400))*.85);col.push(c.r,c.g,c.b)}
+  c.lerp(cloud,ease(.05,.5,noise(x/2600+4,z/2600)*.7+noise(x/900,z/900+3)*.4)*ease(1100,250,Math.abs(alt-4300-nn*400))*(.85-STAGE.sky.clear*.6));col.push(c.r,c.g,c.b)}
  base.setAttribute('color',new THREE.Float32BufferAttribute(col,3));const o=new THREE.Mesh(base,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false,opacity:.98,depthTest:false,depthWrite:false}));
  // gullies and ridges finer than the 250 m height samples, drawn in per pixel and fading with distance
  o.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
@@ -195,7 +195,7 @@ const peaks=new THREE.Group();scene.add(peaks);peaks.scale.setScalar(.05);
   {vec3 q=vO*vec3(.0042,.0016,.0042);float r=1.-abs(2.*vnoise(q+vnoise(q*2.1)*.8)-1.),f=fbm(vO*vec3(.013,.006,.013));diffuseColor.rgb*=mix(1.,.45+.55*r+.75*f,exp(-length(vO.xz)/9000.));}`)};
  o.renderOrder=-5;o.frustumCulled=false;peaks.add(o)}
 // mist lying in the gorge below the road, so the bottom comes and goes
-const mists=[];for(let s=8;s<N-70;s+=46){const p=sprite('#8d99a6',.07+rnd()*.06,60+rnd()*60,18+rnd()*16,world(s,38+rnd()*70,-55-rnd()*90));p.home=p.position.clone();p.ph=rnd()*6;mists.push(p)}
+const mists=[];for(let s=8;s<N-70;s+=46){const p=sprite('#8d99a6',(.07+rnd()*.06)*(1-STAGE.sky.clear*.6),60+rnd()*60,18+rnd()*16,world(s,38+rnd()*70,-55-rnd()*90));p.home=p.position.clone();p.ph=rnd()*6;mists.push(p)}
 // huts at the drop-off. Their windows use interior mapping: the room behind the glass is worked out per pixel, not modelled
 const hutWall=surface({},{map:'wall'}),timber=mat('#6a4a30'),roofMat=mat('#7d8488',{metalness:.5,roughness:.45});
 const roomMat=new THREE.MeshBasicMaterial();roomMat.defines={USE_UV:''};

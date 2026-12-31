@@ -39,7 +39,7 @@ const pedal=(n)=>{const g=n==='gas',w=80,h=130,x=g?14:4,pw=g?52:72,y=g?10:24,ph=
 const gate=()=>pic(80,130,plate(8,6,64,118,10)+bolt(17,15,3.4,10)+bolt(63,15,3.4,70)+bolt(17,115,3.4,40)+bolt(63,115,3.4,100)+`<rect x="31" y="24" width="18" height="82" rx="9" fill="#050504"/><rect x="31" y="24" width="18" height="82" rx="9" fill="none" stroke="url(#in)" stroke-width="2"/>`);
 const knob=()=>pic(80,60,`<ellipse cx="40" cy="36" rx="23" ry="22" fill="#000" opacity=".5"/><circle cx="40" cy="30" r="21" fill="url(#kn)" stroke="#000"/><circle cx="40" cy="30" r="13.5" fill="none" stroke="#000" opacity=".5"/><ellipse cx="33" cy="20" rx="8" ry="4.5" fill="#fff" opacity=".22" transform="rotate(-28 33 20)"/>`);
 // ---------- put them on the page ----------
-$('plate').insertAdjacentHTML('afterbegin',pic(200,70,plate(2,2,196,64,8)+[[10,10,20],[190,10,80],[10,58,50],[190,58,110]].map(([x,y,a])=>bolt(x,y,2.8,a)).join('')));
+$('plate').insertAdjacentHTML('afterbegin',pic(200,92,plate(2,2,196,86,8)+[[10,10,20],[190,10,80],[10,80,50],[190,80,110]].map(([x,y,a])=>bolt(x,y,2.8,a)).join('')));
 for(const[id,n]of[['cam','cam'],['snd','gear'],['horn','horn'],['E','eye']])$(id).insertAdjacentHTML('afterbegin',icon(n));
 $('dials').innerHTML=cluster();$('turn').innerHTML=wheel();$('B').innerHTML='<i></i>'+pedal('brake');$('G').innerHTML='<i></i>'+pedal('gas');
 $('V').innerHTML=gate()+`<div class="knob">${knob()}<b>D</b></div><s>D</s><s>R</s>`;
