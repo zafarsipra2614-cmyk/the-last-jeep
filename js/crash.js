@@ -157,7 +157,7 @@ const bump=crash.bump;
 let shotReset=true;const shot={p:new THREE.Vector3(),to:new THREE.Vector3(),look:new THREE.Vector3(),n:new THREE.Vector3(),q:new THREE.Vector3(),pick:0,wait:0};
 const SHOTS=[[0,0],[.55,0],[-.55,0],[1,0],[-1,0],[1.6,0],[-1.6,0],[0,3],[.8,3],[-.8,3],[-1.5,3],[0,6],[1,6],[-1,6],[0,11],[0,20]];
 const inView=from=>{const st={s:S};for(let k=0;k<11;k++){const q=shot.q.copy(from).lerp(crash.pos,k/12);q.y+=.6;if(crash.ground(q.x,q.y-(k?0:1.8),q.z,st,shot.n)>-.25)return false}return true};
-function fallShot(dt){const t=fall,far=ease(.6,4.5,t),p=at(S),tall=cam.aspect<1,d=(tall?8.5:7.5)+far*(tall?7.5:8),up=2.2+far*.9,near=crash.phase==='rest'||crash.phase==='fade'?1-.24*ease(0,2.2,crash.phase==='rest'?crash.held:2.2):1;
+function fallShot(dt){const t=fall,far=ease(.6,4.5,t),p=at(S),d=7.5+far*8,up=2.2+far*.9,near=crash.phase==='rest'||crash.phase==='fade'?1-.24*ease(0,2.2,crash.phase==='rest'?crash.held:2.2):1;
  const aim=([turn,rise])=>{const a=turn+.65+far*.35,o=-Math.cos(p.th)*DROP,w=Math.sin(p.th)*DROP,c=Math.cos(a)*d*near,s=-Math.sin(a)*d*near;return shot.to.set(crash.pos.x+o*c+Math.sin(p.th)*s,crash.pos.y+up+rise,crash.pos.z+w*c+Math.cos(p.th)*s)};
  shot.wait-=dt;if(shotReset||shot.wait<0){shot.wait=.2;if(shotReset){shot.pick=0;shot.late=0}
   // for the last part of the fall, and again once it has stopped, it takes the lowest angle that has a clear view
@@ -166,4 +166,4 @@ function fallShot(dt){const t=fall,far=ease(.6,4.5,t),p=at(S),tall=cam.aspect<1,
  aim(SHOTS[shot.pick]);
  const lost=!shotReset&&t>1&&!inView(cam.position)&&inView(shot.to);
  if(shotReset||(lost&&(shot.lost+=dt)>.35)){shot.p.copy(shot.to);shot.look.copy(crash.pos);shotReset=false;shot.lost=0}else{if(!lost)shot.lost=0;shot.p.lerp(shot.to,1-Math.exp(-dt*(2.2+far+(lost?4:0))));shot.look.lerp(crash.pos,1-Math.exp(-dt*9))}
- cam.position.copy(shot.p);cam.lookAt(shot.look);return tall?62:50}
+ cam.position.copy(shot.p);cam.lookAt(shot.look);return 50}

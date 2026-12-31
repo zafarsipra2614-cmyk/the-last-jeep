@@ -1,5 +1,5 @@
 // Renderer, camera, sun, haze and shared drawing helpers. All lighting is done in linear HDR colour.
-const ren=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));$('stage').prepend(ren.domElement);
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.82;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.info.autoReset=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.5,2500);
 // low sun ahead of the jeep and out over the gorge, worked out from the real heading of the road
@@ -44,7 +44,7 @@ function surface(o={},{map,rim=0,sss=0,glow='#ff7a45',patch}={}){
  const lite=new THREE.MeshLambertMaterial({map:m.map,vertexColors:m.vertexColors,side:m.side,transparent:m.transparent,opacity:m.opacity,depthWrite:m.depthWrite,fog:m.fog});lite.color.copy(m.color);if(patch)lite.onBeforeCompile=patch;lite.customProgramCacheKey=()=>'lite'+patch;m.userData.lite=lite;
  m.customProgramCacheKey=()=>[map,rim,sss,glow,patch].join('|');return m}
 const mat=(c,o={})=>surface(Object.assign({color:c,flatShading:true},o));
-function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?74:58;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+function resize(){ren.setSize(stage.w,stage.h);cam.aspect=stage.w/stage.h;cam.fov=58;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 function soft(inner,outer){const t=document.createElement('canvas');t.width=t.height=64;const x=t.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,inner);q.addColorStop(1,outer);x.fillStyle=q;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(t)}
 const puff=soft('rgba(255,255,255,.9)','rgba(255,255,255,0)');

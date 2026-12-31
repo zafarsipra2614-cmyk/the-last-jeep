@@ -2,7 +2,7 @@
 let S,L,psi,v,steer,panic,slip,fall,os,ol,state='menu',danger=0,note='',noteT=0,time,hit,rpm=800,brakeT=20,hot=0;
 function reset(){S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=345;ol=0;danger=0;time=0;hit=0;rpm=800;brakeT=20;hot=0;say('Passengers: "Chalo ustad, bismillah!"',3);crash.reset()}
 function say(t,d=2){note=t;noteT=d}
-$('go').onclick=()=>{audio();$('go').blur();$('menu').style.display='none';reset();state='drive'};
+$('go').onclick=()=>{audio();stage.enter();$('go').blur();$('menu').style.display='none';reset();state='drive'};
 function over(title,line){state='over';$('h').textContent=title;$('p1').textContent=line;$('p2').textContent='';$('go').textContent='Drive again';setTimeout(()=>{$('menu').style.display='flex'},900)}
 // Steering help, the player's choice. bends: how much of each bend the jeep takes by itself. centre: how strongly it returns to the
 // middle when the wheel is let go. rescue: extra pull back onto the road when a wheel is over the edge. Hard has none at all.

@@ -1,61 +1,60 @@
-html,body{margin:0;height:100%;overflow:hidden;background:#b9c6d0;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#14110d;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
+/* the stage is always landscape (js/stage.js); its transform also makes it the frame that every fixed part is placed in */
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#b9c6d0}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 60%,#10141833)}
 #danger{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 62% 50%,#0000 30%,#c4000f)}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#1a0f1acc;padding:24px;z-index:2}
 #menu h1{margin:0 0 8px;color:#ffe45c;font-size:34px}#menu p{margin:6px 0;max-width:330px;line-height:1.45}
 #go{margin-top:18px;padding:14px 34px;border:0;border-radius:30px;background:#1f9d55;color:#fff;font:800 18px system-ui}
 #menu #credit{margin-top:22px;font-size:11px;line-height:1.4;opacity:.7}
-/* sideways phones: smaller menu that scrolls instead of cutting off the title */
+/* low screens: smaller menu that scrolls instead of cutting off the title */
 #menu{overflow-y:auto}#menu{z-index:3}
-@media (max-height:520px){#menu{justify-content:flex-start;align-content:start;padding-top:14px;padding-bottom:14px}#menu h1{font-size:28px;margin:4px 0}#menu p{max-width:620px;font-size:14px;line-height:1.4;margin:6px 0}#menu #credit{margin-top:10px}}
+.short #menu{justify-content:flex-start;align-content:start;padding-top:14px;padding-bottom:14px}.short #menu h1{font-size:28px;margin:4px 0}.short #menu p{max-width:620px;font-size:14px;line-height:1.4;margin:6px 0}.short #menu #credit{margin-top:10px}
 /* difficulty: three choices on the menu, one small button while driving */
 #levels{display:flex;gap:8px;margin-top:14px}#levels button{min-width:88px;min-height:44px;border:2px solid #fff6;border-radius:22px;background:#0006;color:#fff;font:700 15px system-ui}
 #levels button[aria-pressed=true]{background:#ffe45c;border-color:#ffe45c;color:#1a0f1a}#levels button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu #levelText{font-size:14px;min-height:2.9em}#menu #go{margin-top:8px}
-@media (max-height:520px){#levels{margin-top:8px}#menu #levelText{min-height:0}}
+.short #levels{margin-top:8px}.short #menu #levelText{min-height:0}
 /* menu: centred when it fits, scrolls from the title when it does not */
 #menu{justify-content:flex-start}#menu>*{flex-shrink:0}#menu h1{margin-top:auto}#menu #credit{margin-bottom:auto}
-@media (max-width:379px) and (orientation:portrait){#menu{padding:14px 18px}#menu h1{font-size:28px;margin-bottom:4px}#menu p{font-size:14px;line-height:1.35}#menu #credit{font-size:10px;margin-top:10px}#menu #levelText{min-height:0}}
-@media (max-height:345px){#menu{padding-top:8px}#menu h1{font-size:22px;margin-bottom:0}#menu p{font-size:12.5px;line-height:1.3;margin:3px 0}#menu #levelText{font-size:12.5px}#menu #go{padding:10px 34px}}
+.tiny #menu{padding-top:8px}.tiny #menu h1{font-size:22px;margin-bottom:0}.tiny #menu p{font-size:12.5px;line-height:1.3;margin:3px 0}.tiny #menu #levelText{font-size:12.5px}.tiny #menu #go{padding:10px 34px}
 /* a fall: the controls step aside for the wide shot, and the screen fades before the restart */
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
 
 #snd2{margin-top:10px;min-height:44px;padding:0 20px;border:2px solid #fff6;border-radius:22px;background:#0006;color:#fff;font:700 14px system-ui}.ic:focus-visible,#sound button:focus-visible,#sound input:focus-visible,#snd2:focus-visible{outline:3px solid #fff;outline-offset:2px}
-@media (max-height:345px){#snd2{margin-top:6px;min-height:38px}#sound{padding:12px}#rows{row-gap:0}}
+.tiny #snd2{margin-top:6px;min-height:38px}.tiny #sound{padding:12px}.tiny #rows{row-gap:0}
 /* ---------- controls and instruments (drawn in js/hud.js) ---------- */
-#hud,#dials,#pad,.b,.ic{opacity:.93}#hud,#dials,#pad{font-family:'DIN Condensed','Roboto Condensed','Arial Narrow',Arial,sans-serif;color:#efe8d6}
+#hud,#dials,#pad,.b,.ic{opacity:.93;zoom:var(--z,1)}#hud,#dials,#pad{font-family:'DIN Condensed','Roboto Condensed','Arial Narrow',Arial,sans-serif;color:#efe8d6}
 #hud img,#dials img,#pad img,.b img,.ic img{display:block;width:100%;height:100%;pointer-events:none}.b,.ic{position:fixed;padding:0;border:0;background:none;color:#efe8d6;touch-action:none;-webkit-tap-highlight-color:transparent;z-index:1}
 /* plate: distance, drop and panic */
 #hud{position:fixed;left:8px;top:8px;width:196px;height:69px;pointer-events:none}#plate{position:absolute;inset:0}#read{position:absolute;inset:9px 17px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;text-shadow:0 1px 2px #000;white-space:nowrap}
 #dist{font-size:18px;font-weight:700;line-height:1}#drop{font-size:14px;text-align:right}#mood{font-size:13px;line-height:1}#drop,#dist{font-variant-numeric:tabular-nums}
 #bar{height:9px;border-radius:3px;background:#080706;box-shadow:inset 0 1px 3px #000,0 1px 0 #fff3;overflow:hidden}#fill{height:100%;width:0;background:linear-gradient(#ffc866,#f2a52b 45%,#a8660c)}
-#say{position:fixed;left:10px;right:10px;top:86px;text-align:center;font-weight:800;font-size:19px;text-shadow:0 2px 5px #000,0 0 2px #000;pointer-events:none}
+#say{position:fixed;left:calc(212px*var(--z,1));right:calc(120px*var(--z,1));top:18px;text-align:center;font-weight:800;font-size:19px;text-shadow:0 2px 5px #000,0 0 2px #000;pointer-events:none}
 /* small buttons */
-.ic{width:48px;height:48px}#cam{right:60px;top:8px}#snd{right:8px;top:8px}#horn{right:88px;bottom:150px}#E{display:none;right:20px;bottom:266px}.ic:active{transform:translateY(2px);filter:brightness(.7)}
+.ic{width:48px;height:48px}#cam{right:60px;top:8px}#snd{right:8px;top:8px}#horn{right:16px;bottom:142px}#E{display:none;right:76px;bottom:142px}.ic:active{transform:translateY(2px);filter:brightness(.7)}
 #cam span{position:absolute;right:0;top:52px;padding:5px 9px;border-radius:6px;background:#0c0d0ecc;font:700 13px system-ui;white-space:nowrap;opacity:0;pointer-events:none}
 /* wheel: the highlight stays still while the wheel turns under it */
-#pad{position:fixed;left:6px;bottom:12px;width:166px;height:166px;touch-action:none;z-index:1}#pad::before{content:'';position:absolute;inset:3%;border-radius:50%;box-shadow:0 7px 16px 2px #000a}#turn,#shine{position:absolute;inset:0;border-radius:50%;pointer-events:none}#turn{will-change:transform}
+#pad{position:fixed;left:8px;bottom:8px;width:158px;height:158px;touch-action:none;z-index:1}#pad::before{content:'';position:absolute;inset:3%;border-radius:50%;box-shadow:0 7px 16px 2px #000a}#turn,#shine{position:absolute;inset:0;border-radius:50%;pointer-events:none}#turn{will-change:transform}
 #shine{background:conic-gradient(from -50deg,#fff0,#fff3 45deg,#fff0 95deg,#0000 180deg,#0006 230deg,#0000 300deg);-webkit-mask:radial-gradient(closest-side,#0000 74%,#000 76%,#000 97%,#0000 98%);mask:radial-gradient(closest-side,#0000 74%,#000 76%,#000 97%,#0000 98%)}
 /* pedals tip away from the foot, and their shadow closes up */
-#G,#B{width:78px;height:127px;bottom:12px;perspective:260px}#G{right:4px}#B{right:84px}#G img,#B img{position:relative;transition:transform .09s,filter .09s}#G img{transform-origin:50% 100%}#B img{transform-origin:50% 0}
+#G,#B{width:78px;height:127px;bottom:8px;perspective:260px}#G{right:4px}#B{right:84px}#G img,#B img{position:relative;transition:transform .09s,filter .09s}#G img{transform-origin:50% 100%}#B img{transform-origin:50% 0}
 .b i{position:absolute;left:12%;right:12%;top:14%;bottom:2%;border-radius:12px;background:#000;opacity:.42;filter:blur(7px);transform:translateY(7px)}
 #G.down img{transform:rotateX(24deg) scale(.95);filter:brightness(.72)}#B.down img{transform:rotateX(-30deg) translateY(2px) scale(.94);filter:brightness(.72)}.b.down i{opacity:.75;transform:none}
 /* gear lever */
-#V{width:72px;height:114px;right:8px;bottom:144px}.knob{position:absolute;left:0;right:0;top:10%;height:46%;transition:transform .13s}.back .knob{transform:translateY(38px)}
+#V{width:72px;height:114px;right:168px;bottom:10px}.knob{position:absolute;left:0;right:0;top:10%;height:46%;transition:transform .13s}.back .knob{transform:translateY(38px)}
 .knob b{position:absolute;left:0;right:0;top:16px;text-align:center;font:700 19px/1 'Arial Narrow',Arial,sans-serif;color:#f2a52b;text-shadow:0 1px 2px #000}#V s{position:absolute;right:13px;top:27px;text-decoration:none;font:700 15px Arial,sans-serif;color:#f2a52b;text-shadow:0 1px 1px #000}#V s+s{top:auto;bottom:26px}#V s{color:#a39c8b}#V:not(.back) s:not(s+s),#V.back s+s{opacity:0}
 /* gauges */
-#dials{position:fixed;left:8px;bottom:186px;width:206px;aspect-ratio:320/132;pointer-events:none}#dials>*{position:absolute;inset:0;width:100%;height:100%}#dials text{font-variant-numeric:tabular-nums}
+#dials{position:fixed;left:172px;bottom:8px;width:212px;aspect-ratio:320/132;pointer-events:none}#dials>*{position:absolute;inset:0;width:100%;height:100%}#dials text{font-variant-numeric:tabular-nums}
 .lamp .sym{stroke:#857e6f}.lamp .on{opacity:0}.lamp.lit .sym{stroke:#fff0c8}.lamp.lit .on{opacity:1;animation:lamp .7s infinite alternate}.lamp.fast .on{animation-duration:.25s}@keyframes lamp{to{opacity:.5}}
-@media (max-width:379px) and (orientation:portrait){#pad{width:146px;height:146px}#dials{width:158px;bottom:166px}#G,#B{width:74px;height:120px}#B{right:79px}#horn{right:82px;bottom:140px}#V{bottom:138px}#E{bottom:258px}}
-@media (orientation:landscape){#pad{left:8px;bottom:8px;width:158px;height:158px}#dials{left:172px;bottom:8px;width:212px}#V{right:168px;bottom:10px}#G,#B{bottom:8px}#horn{right:16px;bottom:142px}#E{right:76px;bottom:142px}#say{top:18px;left:212px;right:120px}}
-@media (orientation:landscape) and (max-width:700px){#pad{width:140px;height:140px}#dials{left:152px;width:166px}#V{right:164px}}
-@media (min-width:900px) and (min-height:600px){#hud,#dials,#pad,.b,.ic{zoom:1.25}}
-#fps{position:fixed;left:8px;top:84px;padding:5px 9px;border-radius:6px;background:#0c0d0ecc;font:700 12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}#fps[hidden]{display:none}@media (min-width:900px) and (min-height:600px){#fps{top:108px}}
-/* settings: level, graphics and sound in one steel panel */
-#sound{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;padding:18px;border-radius:12px;background:linear-gradient(#3a3e42,#23262a 14%,#17191b);border:1px solid #7a7f84;border-bottom-color:#000;box-shadow:0 12px 40px #000c,inset 0 1px 0 #fff3;color:#efe8d6;z-index:5}#sound[hidden]{display:none}
+.narrow #pad{width:140px;height:140px}.narrow #dials{left:152px;width:166px}.narrow #V{right:164px}
+#fps{position:fixed;left:8px;top:calc(84px*var(--z,1));padding:5px 9px;border-radius:6px;background:#0c0d0ecc;font:700 12px system-ui;font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}#fps[hidden]{display:none}/* settings: level, graphics and sound in one steel panel */
+#sound{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(350px,calc(100% - 24px));max-height:calc(100% - 16px);overflow-y:auto;box-sizing:border-box;padding:18px;border-radius:12px;background:linear-gradient(#3a3e42,#23262a 14%,#17191b);border:1px solid #7a7f84;border-bottom-color:#000;box-shadow:0 12px 40px #000c,inset 0 1px 0 #fff3;color:#efe8d6;z-index:5}#sound[hidden]{display:none}
 #picks{display:flex;gap:10px;margin-bottom:10px}#rows{display:grid;grid-template-columns:auto 1fr 3.2em;gap:4px 12px;align-items:center;font-weight:700;font-size:15px}#rows input{width:100%;height:42px;margin:0;accent-color:#f2a52b;touch-action:none}#rows output{text-align:right;font-variant-numeric:tabular-nums}
 #soundEnd{display:flex;gap:10px;margin-top:10px}#picks button,#soundEnd button{flex:1;min-height:46px;border:1px solid #000;border-radius:8px;background:linear-gradient(#4a4f54,#2b2f33 20%,#1d2023);box-shadow:inset 0 1px 0 #fff3,0 2px 4px #0008;color:#efe8d6;font:700 14px system-ui}#picks button:active,#soundEnd button:active{transform:translateY(1px);filter:brightness(.8)}#soundEnd #soundClose{background:linear-gradient(#ffc866,#f2a52b 20%,#c47d14);color:#1a1206}
 #debug{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:#c9c2b2}#debug input{width:20px;height:20px;margin:0;accent-color:#f2a52b}
-@media (max-height:345px){#sound{padding:10px 14px}#rows{row-gap:0}#rows input{height:34px}#picks{margin-bottom:4px}#debug{min-height:34px}#soundEnd{margin-top:4px}#picks button,#soundEnd button{min-height:40px}}
+.tiny #sound{padding:10px 14px}.tiny #rows{row-gap:0}.tiny #rows input{height:34px}.tiny #picks{margin-bottom:4px}.tiny #debug{min-height:34px}.tiny #soundEnd{margin-top:4px}.tiny #picks button,.tiny #soundEnd button{min-height:40px}
 #pad,.b,.ic,#dials,#hud{transition:opacity .35s}.falling :is(#pad,.b,.ic,#dials,#hud){opacity:0!important;pointer-events:none}
+/* menu: start and settings side by side, wider text now that every screen is wide; keyboard help only where there is a keyboard */
+#begin{display:flex;align-items:center;gap:12px;margin-top:12px}#menu #begin button{margin-top:0}#menu p{max-width:640px}@media (pointer:coarse){#keys{display:none}}.tiny #begin{margin-top:6px}

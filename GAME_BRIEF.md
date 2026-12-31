@@ -7,7 +7,7 @@ A web driving game inspired by the Fairy Meadows jeep road (Raikot Bridge to Tat
 - Three stages: Easy, Medium, Hard
 - Four cameras: driver, hood, third person (swivel), chase (loose and shaky)
 - Sound, an Urdu co-driver, and rain or fog
-- Keyboard and touch controls, portrait and landscape
+- Keyboard and touch controls, landscape only
 - Low, Medium and High graphics settings
 - Shareable score link and anonymous analytics
 
