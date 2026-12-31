@@ -1,6 +1,6 @@
 // Cameras. They read the jeep's state and never change it.
 // Places are given in road terms: metres along the road, metres across (positive = towards the drop), metres up.
-const VIEWS={},view='third';
+const VIEWS={},NAMES={third:'Third person',driver:'Driver'};let view='third';
 // Looking around: a swipe anywhere except the pad, the pedals and the buttons. Each finger is tracked by itself, so steering with
 // one thumb and swiping with the other both work. Letting go snaps the view back.
 const swipe={id:null,x:0,y:0,yaw:0,pitch:0,toYaw:0,toPitch:0};
@@ -16,11 +16,25 @@ VIEWS.third=(dt,f)=>{const a=swipe.yaw-DROP*Math.PI*back,c=Math.cos(a),s=Math.si
  const cs=S-9*c,cl=Math.max(leftEdge(cs)+.7,L*.4+f*1.3-9*s),y=(at(S).y+at(cs).y)/2;
  cam.position.copy(world(cs,cl));cam.position.y=y+4.7+f*.7+p*5;
  const t=world(S+7*c,L*.5+f*.4+7*s);t.y=t.y*.7+at(S).y*.3+.7-f*.9-p*7;cam.lookAt(t);return cam.aspect<1?70:54};
+// Driver: at the driver's eyes, moving with the cab. Holding LEAN moves the head out over the drop side to look down at the edge.
+let lean=0;const qHead=new THREE.Quaternion(),eHead=new THREE.Euler(0,0,0,'YXZ');
+VIEWS.driver=dt=>{lean+=((key.E&&!backing?1:0)-lean)*(1-Math.exp(-dt*7));const q=lean*lean*(3-2*lean),D=-DROP,b=me.body,
+  // head position: right-hand seat; forward past the passenger when leaning, between the seats when looking back
+  x=-.4+q*(D*1.12+.4)+back*.16,y=1.73+Math.sin(q*Math.PI)*.04-q*.02,z=-.1+Math.min(1,q*2)*.25+Math.max(0,q*2-1)*.55-back*.1;
+ me.updateMatrixWorld();cam.position.set(x,y,z);b.localToWorld(cam.position);
+ eHead.set(-.10-q*.62-swipe.pitch*1.1+back*.06,Math.PI+q*D*.12-(swipe.yaw-Math.PI*back)*(1-q)-steer*DROP*.10*(1-back),0);
+ cam.quaternion.copy(me.quaternion).multiply(b.quaternion).multiply(qHead.setFromEuler(eHead));cabin.update(dt);return cam.aspect<1?84:62};
 // Going over: every view cuts to a wide shot out over the gorge, which sinks after the jeep with the river far below
 const fallShot=()=>{const f=fall,l=L+3.6*f+1.9*f*f;cam.position.copy(world(S-13,L+4+(l-L)*.42));cam.position.y=at(S).y+6-3.6*f*f;
  cam.lookAt(me.position.clone().lerp(world(S+25,l+22,-75),.12));return cam.aspect<1?74:62};
+let wasInside=false;
+function setView(name){view=VIEWS[name]?name:'third';$('cam').lastElementChild.textContent=NAMES[view];$('E').style.display=view==='driver'?'block':'none';key.E=0;try{localStorage.setItem('jeep-view',view)}catch(e){}}
+const nextView=()=>{const k=Object.keys(NAMES);setView(k[(k.indexOf(view)+1)%k.length])};
+$('cam').onclick=()=>{nextView();$('cam').blur()};addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat)nextView()});
+{let saved;try{saved=localStorage.getItem('jeep-view')}catch(e){}setView(saved)}
 function camera(dt){const k=1-Math.exp(-dt*(swipe.id===null?9:16));swipe.yaw+=(swipe.toYaw-swipe.yaw)*k;swipe.pitch+=(swipe.toPitch-swipe.pitch)*k;
  if(state!=='drive'||fall){backing=false;if(fall||state==='menu')back=0;endSwipe()}else if(v<-.3||(key.V&&v<=0))backing=true;else if(v>.3)backing=false;
  back+=(+backing-back)*(1-Math.exp(-dt*4.5));
  fear+=((fall?.75:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);
+ const inside=view==='driver'&&!fall;if(inside!==wasInside){wasInside=inside;cabin.show(inside);cam.near=inside?.07:.5;cam.updateProjectionMatrix();if(!inside)lean=0}
  const fov=fall?fallShot():VIEWS[view](dt,Math.max(look,fear)*(1-back));if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}

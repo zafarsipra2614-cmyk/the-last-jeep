@@ -5,7 +5,7 @@ const dirt=(sh,amount)=>{sh.vertexShader=sh.vertexShader.replace('#include <comm
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vO;float mud;'+NOISE.split('float fbm')[0]).replace('#include <map_fragment>',`#include <map_fragment>
  mud=clamp(smoothstep(1.05,.5,vO.y+(vnoise(vO*5.)-.5)*.5)*.95+smoothstep(.6,.95,vnoise(vec3(vO.x*7.,vO.y*1.6,vO.z*7.)))*.35+(vnoise(vO*23.)-.45)*.25,0.,1.)*${amount};`).replace('#include <color_fragment>',`#include <color_fragment>
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.175,.12)*(.7+.6*vnoise(vO*31.)),mud);`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,min(1.,mud*1.5));')};
-const paintMat=surface({vertexColors:true,roughness:.24,metalness:.35,envMapIntensity:1.3},{rim:.2,patch(sh){dirt(sh,'.72')}});const mattMat=surface({vertexColors:true,roughness:.75},{rim:.12,patch(sh){dirt(sh,'.7 /* matt */')}});
+const paintMat=surface({vertexColors:true,roughness:.38,metalness:.35,envMapIntensity:.95},{rim:.2,patch(sh){dirt(sh,'.72')}});const mattMat=surface({vertexColors:true,roughness:.75},{rim:.12,patch(sh){dirt(sh,'.7 /* matt */')}});
 // canvas: woven, sagging and creased, with light coming through it
 const clothMat=surface({vertexColors:true,roughness:.95},{sss:.35,glow:'#ffd9a0',rim:.1,patch(sh){dirt(sh,'.8');sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {vec3 q=vec3(vO.x*4.+vO.y*2.,vO.y*7.,vO.z*3.5);float e=.05,a=vnoise(q);normal=normalize(normal+(vec3(vnoise(q+vec3(e,0,0)),vnoise(q+vec3(0,e,0)),vnoise(q+vec3(0,0,e)))-a)*7.*vec3(.6,.8,.6));}`)}});
@@ -52,7 +52,10 @@ function jeep(color,number,cloth='#a39878'){const g=new THREE.Group(),b=new THRE
  m.box(1.7,.14,.1,BLK,0,.62,-1.82);for(const x of[-.95,.95])m.box(.36,.5,.025,'#1c1b1a',x,.6,-1.62);
  for(const x of[-.86,.86])m.box(.2,.05,.72,MET,x,.58,-.05);
  // cabin: dash, steering wheel on the right-hand side, seats
- m.box(1.46,.2,.12,IN,0,1.28,.44);const sw=new THREE.TorusGeometry(.17,.02,6,16);m.put(sw,'#1a1918',-.4,1.42,.24,-.45);m.rod([-.4,1.42,.24],[-.4,1.25,.45],.025,BLK);
+ m.box(1.46,.2,.12,IN,0,1.28,.44);m.rod([-.4,1.42,.24],[-.4,1.25,.45],.025,BLK);
+ // steering wheel: its own part, so it can turn
+ {const w=kit(false);w.put(new THREE.TorusGeometry(.17,.014,8,32),'#1a1918');for(const a of[0,2.1,-2.1])w.box(.024,.16,.012,'#6b675f',Math.sin(a)*.085,-Math.cos(a)*.085,.004,0,0,a);w.put(new THREE.CylinderGeometry(.04,.045,.03,16),'#1a1918',0,0,-.004,Math.PI/2);
+  g.steering=new THREE.Group();g.steering.position.set(-.4,1.42,.24);g.steering.rotation.x=.45;g.steering.rim=new THREE.Mesh(w.geo(),mattMat);g.steering.add(g.steering.rim);b.add(g.steering)}
  for(const x of[-.4,.4]){m.box(.5,.14,.46,'#4b4037',x,1.02,-.14);m.box(.5,.46,.1,'#4b4037',x,1.24,-.38,-.12)}m.box(1.3,.14,.4,'#4b4037',0,1.02,-1.02);m.box(1.3,.3,.1,'#4b4037',0,1.18,-1.27,-.12);
  // windscreen frame and hoops
  for(const x of[-.72,.72])p.rod([x,1.3,.56],[x,2.03,.42],.03,color);p.rod([-.72,1.34,.555],[.72,1.34,.555],.03,color);p.rod([-.72,2.03,.42],[.72,2.03,.42],.03,color);p.rod([0,1.34,.555],[0,2.03,.42],.015,color);
@@ -87,7 +90,7 @@ function jeep(color,number,cloth='#a39878'){const g=new THREE.Group(),b=new THRE
  for(const x of[-1,1]){const lamp=(w,h,c,lx,ly,glow,size,list)=>{const l=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),new THREE.MeshBasicMaterial({color:lin(c)}));l.position.set(lx,ly,-1.73);b.add(l);
    list.push([l.material,sprite(glow,0,size,size,new THREE.Vector3(lx,ly,-1.84),b,{blending:THREE.AdditiveBlending}).material])};
   lamp(.13,.17,'#5a1512',x*.86,1.2,'#ff2010',1.2,g.brake);lamp(.13,.1,'#8d8a88',x*.86,1.05,'#f4f8ff',1,g.rev)}
- for(const[x,z,c,cap]of[[-.4,-.15,'#8c98a3',1],[.4,-.15,'#a8483f',0],[-.12,-1,'#3f7f7a',0]]){const r=new THREE.Mesh(rider(c,cap),skinMat);r.position.set(x,1.45,z);b.add(r);g.riders.push(r)}
+ for(const[x,z,c,cap]of[[-.4,-.15,'#8c98a3',1],[.4,-.15,'#a8483f',0],[.34,-1,'#3f7f7a',0]]){const r=new THREE.Mesh(rider(c,cap),skinMat);r.position.set(x,1.45,z);b.add(r);g.riders.push(r)}
  for(const x of[-.95,.95])for(const z of[1.05,-1.05]){const k=new THREE.Mesh(wheelGeo,mattMat);k.position.set(x,.47,z);k.rotation.order='YXZ';g.add(k);g.wheels.push(k);if(z>0)g.fronts.push(k)}
  // the parts above are laid out wide; NARROW brings the whole jeep to its real width, keeping wheels round and people in proportion
  b.scale.x=NARROW;spare.scale.z/=NARROW;for(const r of g.riders)r.scale.x/=NARROW;for(const w of g.wheels)w.position.x*=NARROW;sh.scale.x=NARROW;

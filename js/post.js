@@ -30,7 +30,7 @@ const post=(()=>{const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),s=new T
   c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,vec3(greaterThan(c,vec3(.0031308))));gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.,1.);}`);
  let T=null;const run=(m,to)=>{quad.material=m;ren.setRenderTarget(to);ren.render(s,c)};
  const size=()=>{if(T)for(const k in T)T[k].dispose();T=null;if(!Q.post)return;const d=ren.getDrawingBufferSize(new THREE.Vector2()),o={type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false},rt=k=>new THREE.WebGLRenderTarget(Math.max(1,d.x/k|0),Math.max(1,d.y/k|0),o);
-  T={main:new THREE.WebGLMultisampleRenderTarget(d.x,d.y,Object.assign({},o,{depthBuffer:true})),a:rt(4),b:rt(4),c:rt(16),d:rt(16),air:rt(4)}};
+  T={main:new THREE.WebGLMultisampleRenderTarget(d.x,d.y,Object.assign({},o,{depthBuffer:true,stencilBuffer:true})),a:rt(4),b:rt(4),c:rt(16),d:rt(16),air:rt(4)}};
  const blurTo=(from,tmp,to)=>{U.tex.value=from.texture;U.step.value.set(1/from.width,0);run(blur,tmp);U.tex.value=tmp.texture;U.step.value.set(0,1/tmp.height);run(blur,to)};
  return{size,frame(){ren.setRenderTarget(T.main);ren.render(scene,cam);
   const h=Math.tan(cam.fov*Math.PI/360),e=cam.matrixWorld.elements;U.X.value.set(e[0],e[1],e[2]).multiplyScalar(h*cam.aspect);U.Y.value.set(e[4],e[5],e[6]).multiplyScalar(h);U.Z.value.set(-e[8],-e[9],-e[10]);
