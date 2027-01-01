@@ -7,7 +7,7 @@ const STAGES={
   ledges:[{from:84,to:156,cut:.6},{from:324,to:398,cut:.7}], // cut: how much narrower the road is here
   stones:[[163,238]],                                  // loose stones: the jeep slides outwards and brakes poorly if it is driven fast
   bay:{at:282,half:14,depth:3},                        // the passing spot
-  oncoming:{when:176,from:396},                        // the other jeep sets off from here once you get this far
+  oncoming:{when:120,from:396},                        // the other jeep sets off from here once you get this far
   slip:{grace:1.6,creep:.5,slide:.4},                           // a wheel over the edge: more time to react, and it slides out more slowly
   calm:25,                                             // passengers count as calm up to this much panic
   puddles:[[34,-.1],[148,.1],[284,-3],[316,0]],overhangs:[[62,1],[205,.8],[304,.6]],
