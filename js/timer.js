@@ -1,7 +1,7 @@
 // The run timer. It only listens to the noticeboard (js/events.js) and knows nothing about driving.
 // The clock starts when the jeep first rolls, so boarding is free, and a fall starts it again with the stage.
 // It counts game time, so a paused or hidden page does not run it on.
-const GAME_VERSION='0.8.1';
+const GAME_VERSION='0.8.2';
 const runTimer=(()=>{const PENALTY={wall:2,bumper:2}; // seconds added for each scrape
  let stageId='',drive=0,extra=0,scrapes=0,falls=0,on=false;
  const clear=()=>{drive=extra=scrapes=0;on=false};

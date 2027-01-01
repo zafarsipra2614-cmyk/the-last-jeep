@@ -32,6 +32,8 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  if(fall){fall+=dt;const done=crash.step(dt);
   // you pushed the other jeep off: the run ends there. Otherwise the stage starts again
   if(knocked){if(crash.phase==='fade'){over('STAGE OVER','You pushed the other jeep off the road. Its driver jumped clear in time.');hub.emit('quit')}}else if(done)reset();return}
+ // no waiting: the pedal takes over from the start-up as soon as it is pressed, and hurries the passengers in
+ if((key.G||key.V)&&!key.B){if(motor==='starting'){motor='on';motorT=0;rpm=Math.max(rpm,RPM.idle)}if(motor==='on'&&board>0){board=0;say(SETOFF,3);hub.emit('aboard')}}
  if(motorT>0&&(motorT-=dt)<=0){motorT=0;motor=motor==='starting'?'on':'off'}
  if(board>0){board-=dt;v=0;if(board<=0){board=0;say(SETOFF,3);hub.emit('aboard')}return}
  // steer is positive towards the drop

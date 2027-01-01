@@ -17,7 +17,7 @@ const engine=(()=>{const FADE=.4,SPARE=.1,LOOP=5.4; // the loop is 5.4 s of the 
  const LEVEL=2.5; // the recording is quiet; the limiter in audio.js catches the peaks
  return{sample(){if(!out)build();if(was==='off')once('start',LEVEL*.7)},get load(){return load},get rate(){return loopS?loopS.playbackRate.value:0},
   update(dt){if(!out)build();clock+=dt;const falling=!!fall&&!knocked,dead=falling&&(crash.hits>1||crash.phase==='rest'||crash.phase==='fade'),now=state==='drive'&&!dead?motor:'off';
-   if(now!==was){if(now==='starting')once('start',LEVEL*.7);else if(now==='stopping'){set(body.gain,0,.03);once('stop',LEVEL)}else if(now==='off'){if(was!=='stopping')hush(dead?.04:.15);set(body.gain,0,dead?.04:.15)}was=now}
+   if(now!==was){if(now==='starting')once('start',LEVEL*.7);else if(now==='on'){if(key.G||key.V)hush(.22) /* the start-up fades under the loop */}else if(now==='stopping'){set(body.gain,0,.03);once('stop',LEVEL)}else if(now==='off'){if(was!=='stopping')hush(dead?.04:.15);set(body.gain,0,dead?.04:.15)}was=now}
    // open air or cab, and further away in the wide shot of a fall
    inside+=((view==='driver'&&!fall?1:0)-inside)*(1-Math.exp(-dt*6));const hood=view==='hood'&&!fall;set(cab.frequency,inside>.01?9000*Math.pow(.11,inside):hood?11000:8000);set(boom.gain,inside*6+load*1.5);
    const seen=falling?crash.pos:me.position;set(out.gain,(fall?1/(1+cam.position.distanceTo(seen)/12):hood?1:.9)*(1+inside*.25));
