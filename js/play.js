@@ -21,8 +21,8 @@ const guide=(()=>{const el=$('hint'),KEY='jeep-hints-'+STAGE_ID,keys=!matchMedia
  hub.on('finish',()=>{first=false;hide();try{localStorage.setItem(KEY,'seen')}catch(e){}});
  return{update(dt){if(state!=='drive'||fall||board>0)return;
   for(const q of STAGE.lines)if(S>=q.at&&S<q.at+12&&!said.has(q)&&!slip){if(q.co){said.add(q);say('Co-driver: '+q.co,3)}else if(noteT<=0){said.add(q);if(!q.fast||v>q.fast)say(q.rider,2.4)}}
-  if(first)for(const h of STAGE.hints)if(S>=h.at&&S<h.at+16&&!shown.has(h)){shown.add(h);el.textContent=keys&&h.keys||h.text;el.hidden=false;left=5}
-  if(left>0&&(S>4||STAGE.hints.indexOf([...shown].pop())>0)&&(left-=dt)<=0)hide()}}})();
+  if(first)for(const h of STAGE.hints)if(S>=h.at&&S<h.at+16&&!shown.has(h)&&motor===(h.off?'off':'on')){shown.add(h);el.textContent=keys&&h.keys||h.text;el.hidden=false;left=5}
+  if(left>0&&(S>4||STAGE.hints.indexOf([...shown].pop())>1)&&(left-=dt)<=0)hide()}}})();
 // ---------- the clock on the plate ----------
 const clock=(()=>{let was='',best='';return()=>{const t=runTimer.text(runTimer.time*1000);if(t!==was)$('clock').textContent=was=t;const b=results.best(STAGE_ID),s=b?'Best '+runTimer.text(b.time):'';if(s!==best)$('best').textContent=best=s}})();
 // ---------- the stage menu ----------

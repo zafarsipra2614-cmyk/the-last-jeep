@@ -41,6 +41,7 @@ const knob=()=>pic(80,60,`<ellipse cx="40" cy="36" rx="23" ry="22" fill="#000" o
 // ---------- put them on the page ----------
 $('plate').insertAdjacentHTML('afterbegin',pic(200,92,plate(2,2,196,86,8)+[[10,10,20],[190,10,80],[10,80,50],[190,80,110]].map(([x,y,a])=>bolt(x,y,2.8,a)).join('')));
 for(const[id,n]of[['cam','cam'],['snd','gear'],['horn','horn'],['E','eye']])$(id).insertAdjacentHTML('afterbegin',icon(n));
+$('ign').insertAdjacentHTML('afterbegin',pic(60,60,`<circle cx="30" cy="31.500" r="27.500" fill="#000" opacity=".55"/><circle cx="30" cy="30" r="27" fill="url(#st)" filter="url(#wear)"/><circle cx="30" cy="30" r="26.200" fill="none" stroke="url(#ed)" stroke-width="1.600"/><circle cx="30" cy="30" r="20.500" fill="url(#kn)" stroke="#000"/>`));
 $('dials').innerHTML=cluster();$('turn').innerHTML=wheel();$('B').innerHTML='<i></i>'+pedal('brake');$('G').innerHTML='<i></i>'+pedal('gas');
 $('V').innerHTML=gate()+`<div class="knob">${knob()}<b>D</b></div><s>D</s><s>R</s>`;
 // changing the view shows its name under the button for a moment
@@ -51,6 +52,7 @@ const needles={spd:$('n-spd'),rpm:$('n-rpm'),brk:$('n-brk')},point=(n,f)=>put(n,
 return()=>{const kmh=Math.abs(v)*3.6,back=!!key.V||v<-.1;
  put('turn',(steer*DROP*115).toFixed(1),a=>$('turn').style.transform=`rotate(${a}deg)`);
  put('G',!!key.G,on=>$('G').classList.toggle('down',on));put('B',!!key.B,on=>$('B').classList.toggle('down',on));put('V',back,on=>{$('V').classList.toggle('back',on);gear.textContent=on?'R':'D'});
+ put('ign',motor,m=>{const e=$('ign'),on=m==='on'||m==='stopping';e.className='ic '+m;e.lastElementChild.textContent=on?'STOP':'START';e.setAttribute('aria-label',on?'Stop the engine':'Start the engine')});
  point('spd',kmh/40);point('rpm',rpm/RPM.max);point('brk',brakeT/BRAKE.max);put('kmh',Math.round(kmh),t=>$('t-spd').textContent=t);
  // warning lights: brakes hot (quicker when they fade), wheel at or over the edge, passengers close to getting out
  put('l1',brakeT>=BRAKE.fade?'lit fast':brakeT>=BRAKE.warn?'lit':'',c=>lamps.brake.setAttribute('class','lamp '+c));

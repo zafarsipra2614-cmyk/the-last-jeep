@@ -13,9 +13,10 @@
 <div id="pad" aria-label="Steering wheel: drag left or right"><div id="turn"></div><div id="shine"></div></div>
 <button class="b" id="G" aria-label="Accelerate"></button><button class="b" id="B" aria-label="Brake"></button><button class="b" id="V" aria-label="Gear lever: hold to reverse"></button>
 <button class="ic" id="E" aria-label="Hold to lean out and check the edge"></button><button class="ic" id="horn" aria-label="Hold to sound the horn"></button>
+<button class="ic" id="ign" aria-label="Start the engine"><b>START</b></button>
 <button class="ic" id="cam" aria-label="Change camera"><span>Third person</span></button><button class="ic" id="snd" aria-label="Settings" aria-expanded="false" aria-controls="sound"></button>
 <div id="fps" aria-hidden="true" hidden>-- FPS</div>
-<div id="menu"><h1 id="h">THE LAST JEEP</h1><p id="p1">The real road to Fairy Meadows, 5.8 km above Raikot Bridge. Rock wall on your right. On your left, nothing, all the way down to the river. The road is only a little wider than your jeep.</p><p id="p2">Go slowly and stay close to the wall. If another jeep comes, pull into the wide spot. Hold the gear lever to reverse. <span id="keys">Keys: arrows or WASD, Space to brake, S to reverse, C to change camera, E to lean out in the driver view, H for the horn.</span></p><div id="result" hidden></div><div id="levels" role="group" aria-label="Stages"></div><p id="levelText"></p><div id="begin"><button id="go">Start driving</button><button id="snd2">Settings</button></div><p id="credit">Road and river © OpenStreetMap contributors. Heights: Copernicus DEM © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p></div>
+<div id="menu"><h1 id="h">THE LAST JEEP</h1><p id="p1">The real road to Fairy Meadows, 5.8 km above Raikot Bridge. Rock wall on your right. On your left, nothing, all the way down to the river. The road is only a little wider than your jeep.</p><p id="p2">Go slowly and stay close to the wall. If another jeep comes, pull into the wide spot. Start the engine with START. Hold the gear lever to reverse. <span id="keys">Keys: I to start or stop the engine, arrows or WASD to drive, Space to brake, S to reverse, C to change camera, E to lean out in the driver view, H for the horn.</span></p><div id="result" hidden></div><div id="levels" role="group" aria-label="Stages"></div><p id="levelText"></p><div id="begin"><button id="go">Start driving</button><button id="snd2">Settings</button></div><p id="credit">Road and river © OpenStreetMap contributors. Heights: Copernicus DEM © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p></div>
 <div id="sound" role="dialog" aria-label="Settings" hidden><div id="picks"><button id="lvl" aria-label="Change steering help">Steering help</button><button id="gfx" aria-label="Change graphics quality">Graphics</button></div><div id="rows"><label for="v-engine">Engine</label><input type="range" id="v-engine" min="0" max="100" step="5"><output id="o-engine" for="v-engine"></output><label for="v-effects">Effects</label><input type="range" id="v-effects" min="0" max="100" step="5"><output id="o-effects" for="v-effects"></output><label for="v-voices">Voices</label><input type="range" id="v-voices" min="0" max="100" step="5"><output id="o-voices" for="v-voices"></output></div><label id="debug"><input type="checkbox" id="showFps">Debug: show frames per second</label><div id="soundEnd"><button id="mute">Turn sound off</button><button id="soundClose">Done</button></div></div>
 </div>
 <script src="js/stage.js"></script>
@@ -34,8 +35,10 @@
 <script src="js/world.js"></script>
 <script src="js/jeep.js"></script>
 <script src="js/game.js"></script>
+<script src="js/traffic.js"></script>
 <script src="js/input.js"></script>
 <script src="js/recordings.js"></script>
+<script src="js/diesel.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/effects.js"></script>

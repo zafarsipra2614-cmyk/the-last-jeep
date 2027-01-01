@@ -68,3 +68,5 @@ canvas{display:block}
 .tiny #stars svg{width:34px;height:34px}.tiny #result{gap:4px;margin:2px 0}
 #result:not([hidden])~#levelText{display:none}.short #result{gap:4px;margin:0}.short #stars svg{width:38px;height:38px}.short #result~#begin{margin-top:10px}.tiny #stars svg{width:30px;height:30px}.tiny #result{gap:2px}.tiny #result~#levels{margin-top:4px}
 .narrow #say{font-size:14px;line-height:1.25;top:12px}.narrow #hint{top:calc(84px*var(--z,1))}
+/* engine button: its amber ring breathes while the engine is off */
+#ign{width:60px;height:60px;right:132px;bottom:138px}#ign b{position:absolute;inset:0;display:grid;place-items:center;font:700 11.5px/1 'Arial Narrow',Arial,sans-serif;letter-spacing:.4px;color:#f2a52b;text-shadow:0 1px 2px #000;pointer-events:none}#ign::after{content:'';position:absolute;inset:8px;border-radius:50%;border:2.5px solid #f2a52b;box-sizing:border-box;opacity:.25;pointer-events:none}#ign.off::after{animation:ign 1s infinite alternate}#ign.starting::after{opacity:.9}#ign.on b,#ign.stopping b{color:#efe8d6}@keyframes ign{from{opacity:.3}to{opacity:1}}

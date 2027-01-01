@@ -7,7 +7,7 @@ const STAGES={
   ledges:[{from:84,to:156,cut:.6},{from:324,to:398,cut:.7}], // cut: how much narrower the road is here
   stones:[[163,238]],                                  // loose stones: the jeep slides outwards and brakes poorly if it is driven fast
   bay:{at:282,half:14,depth:3},                        // the passing spot
-  oncoming:{when:206,from:392},                        // the other jeep sets off from here once you get this far
+  oncoming:{when:176,from:396},                        // the other jeep sets off from here once you get this far
   slip:{grace:1.6,creep:.5,slide:.4},                           // a wheel over the edge: more time to react, and it slides out more slowly
   calm:25,                                             // passengers count as calm up to this much panic
   puddles:[[34,-.1],[148,.1],[284,-3],[316,0]],overhangs:[[62,1],[205,.8],[304,.6]],
@@ -18,7 +18,7 @@ const STAGES={
    {at:222,co:'A jeep is coming down. "Saamne se jeep aa rahi hai!"'},{at:306,co:'Long ledge ahead. "Lamba tang raasta hai, deewar ke saath raho!"'},
    {at:342,rider:'"Mashallah! Kya nazara hai!"'},{at:376,rider:'"Bas thora sa aur, ustad."'}],
   // first run only. keys: the wording for a keyboard
-  hints:[{at:0,text:'Hold GAS to set off.',keys:'Hold the up arrow to set off.'},{at:12,text:'Drag the steering wheel left or right. Small moves are enough.',keys:'Steer with the left and right arrows. Short taps are enough.'},
+  hints:[{at:0,off:1,text:'Press START to start the engine.',keys:'Press I to start the engine.'},{at:0,text:'Hold GAS to set off.',keys:'Hold the up arrow to set off.'},{at:12,text:'Drag the steering wheel left or right. Small moves are enough.',keys:'Steer with the left and right arrows. Short taps are enough.'},
    {at:38,text:'Press BRAKE to slow down. Long braking heats the brakes.',keys:'Press Space to brake. Long braking heats the brakes.'},{at:68,text:'Keep right, close to the rock wall. The drop is on your left.'},
    {at:152,text:'Go slowly over the stones, or the jeep slides towards the edge.'},{at:234,text:'Steer right into the wide spot and wait for the other jeep.'},
    {at:300,text:'Try the camera button for another view.',keys:'Press C for another view.'},{at:328,text:'Slow and steady along the last ledge.'}]},

@@ -1,9 +1,13 @@
 // Game state and rules
-let S,L,psi,v,steer,panic,slip,fall,os,ol,state='menu',danger=0,note='',noteT=0,time,hit,rpm=800,brakeT=20,hot=0;
+let S,L,psi,v,steer,panic,slip,fall,os=0,ol=0,state='menu',danger=0,note='',noteT=0,time,hit,rpm=800,brakeT=20,hot=0;
 // board: seconds until the passengers are in. rolling: the jeep has moved off. rub: still touching the wall. rubbed: for how long
+// motor: off, starting, on or stopping. motorT: seconds until starting or stopping is done. The times are those of the recording
+let motor='off',motorT=0;const CRANK=3.35,HALT=1.1;
+// the START/STOP button and the I key. It can only be switched off when the jeep stands still
+function ignition(){if(state!=='drive'||fall)return;if(motor==='off'){motor='starting';motorT=CRANK}else if(motor==='on'){if(Math.abs(v)>.1)say('Stop the jeep before switching off.',1.8);else{motor='stopping';motorT=HALT;v=0}}}
 let board=0,rolling=false,rub=0,rubbed=0;const BOARDING=3.8;
 // first: a new run, with the passengers still waiting outside. After a fall they are already in
-function reset(first){board=first?BOARDING:0;rolling=false;rub=rubbed=0;S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;os=STAGE.oncoming.from;ol=0;danger=0;time=0;hit=0;rpm=800;brakeT=20;hot=0;if(first)noteT=0;else say(SETOFF,3);crash.reset();hub.emit(first?'start':'restart',STAGE_ID)}
+function reset(first){board=first?BOARDING:0;motor='off';motorT=0;rolling=false;rub=rubbed=0;S=2;L=0;psi=0;v=0;steer=0;panic=0;slip=0;fall=0;rival.reset();danger=0;time=0;hit=0;rpm=0;brakeT=20;hot=0;if(first)noteT=0;else say(SETOFF,3);crash=myCrash;crash.reset();if(otherCrash)otherCrash.reset();hub.emit(first?'start':'restart',STAGE_ID)}
 const SETOFF='Passengers: "Chalo ustad, bismillah!"';
 function say(t,d=2){note=t;noteT=d}
 $('go').onclick=()=>{audio();stage.enter();$('go').blur();$('menu').style.display='none';reset(true);state='drive'};
@@ -15,8 +19,9 @@ const KEYRATE=2.4,LOCK=.66; // LOCK: front wheel angle at full steering, in radi
 // Engine speed follows effort: road speed, throttle, and how steep the climb is. Display and sound only.
 const RPM={idle:800,red:4000,max:5000},BRAKE={cold:20,warn:300,fade:400,max:600};
 const slowing=()=>state==='drive'&&!fall&&Math.abs(v)>.1&&!!(key.B||(key.V&&v>0)||(key.G&&!key.V&&v<0));
-function machine(dt){const live=state==='drive'&&!fall,way=v<-.1||(key.V&&!key.G&&v<.1)?-1:1,gas=live&&!key.B&&(key.G||key.V)&&!slowing(),climb=Math.sin(at(S).g)*way;
- const want=live?RPM.idle+Math.abs(v)*190+(gas?700+Math.max(-400,climb*5000):0):RPM.idle;rpm+=(Math.max(RPM.idle,Math.min(RPM.max,want))-rpm)*Math.min(1,dt*(want>rpm?4:3));
+function machine(dt){const live=state==='drive'&&!fall,way=v<-.1||(key.V&&!key.G&&v<.1)?-1:1,gas=live&&motor==='on'&&!key.B&&(key.G||key.V)&&!slowing(),climb=Math.sin(at(S).g)*way;
+ const want=motor==='off'||motor==='stopping'?0:motor==='starting'?(motorT>CRANK-1?250:RPM.idle):live?RPM.idle+Math.abs(v)*190+(gas?700+Math.max(-400,climb*5000):0):RPM.idle; // 0 when the engine is off
+ rpm+=(Math.min(RPM.max,want)-rpm)*Math.min(1,dt*(want>rpm?4:3));
  // brakes heat with speed and time on the pedal, and cool in the air
  if(slowing())brakeT+=(45+Math.abs(v)*28)*dt;brakeT=Math.min(BRAKE.max,brakeT-(brakeT-BRAKE.cold)*.06*dt)}
 // full strength until the fade point, then down to 40%
@@ -24,7 +29,10 @@ const brakePower=()=>1-.6*Math.max(0,Math.min(1,(brakeT-BRAKE.fade)/150));
 function step(dt){time+=dt;noteT-=dt;machine(dt);
  {const h=brakeT>=BRAKE.fade?2:brakeT>=BRAKE.warn?1:brakeT<BRAKE.warn-40?0:Math.min(hot,1);if(h>hot&&!slip)say(h>1?'Brakes fading! Let them cool.':'Brakes getting hot! Ease off.',2.2);if(h<=hot||!slip)hot=h}
  // over the edge the physics in crash.js takes over; when the wreck has been shown, the stage starts again by itself
- if(fall){fall+=dt;if(crash.step(dt))reset();return}
+ if(fall){fall+=dt;const done=crash.step(dt);
+  // you pushed the other jeep off: the run ends there. Otherwise the stage starts again
+  if(knocked){if(crash.phase==='fade'){over('STAGE OVER','You pushed the other jeep off the road. Its driver jumped clear in time.');hub.emit('quit')}}else if(done)reset();return}
+ if(motorT>0&&(motorT-=dt)<=0){motorT=0;motor=motor==='starting'?'on':'off'}
  if(board>0){board-=dt;v=0;if(board<=0){board=0;say(SETOFF,3);hub.emit('aboard')}return}
  // steer is positive towards the drop
  const want=DROP*(pad!==null?pad*Math.abs(pad)*.45+pad*.55:(key.R?1:0)-(key.L?1:0));
@@ -32,6 +40,7 @@ function step(dt){time+=dt;noteT-=dt;machine(dt);
  steer+=Math.max(-rate*dt,Math.min(rate*dt,want-steer));
  const loose=onStones(S)?1:0,stop=9*brakePower()*(1-loose*.25); // loose stones roll under the tyres: weaker brakes
  if(key.B)v-=Math.sign(v)*Math.min(Math.abs(v),stop*dt);
+ else if(motor!=='on'){if((key.G||key.V)&&noteT<=0&&motor==='off')say('The engine is off. Press START.',1.5);v-=Math.sign(v)*Math.min(Math.abs(v),2.2*dt)}
  else if(key.G)v+=(v<0?stop:3.2)*dt;
  else if(key.V)v-=(v>0?stop:2.5)*dt;
  else v-=Math.sign(v)*Math.min(Math.abs(v),2.2*dt);
@@ -54,16 +63,13 @@ if(hit<=0&&into>.45){v*=.6;say('Thud! "Ustad, deewar!"');hit=1;bump('wall',into)
   else if(Math.abs(v)>1){v-=Math.sign(v)*1.2*dt;bump('scrape',dt)}L=wall;psi=v>=0?Math.max(psi,.01):Math.min(psi,-.01)}
  hit-=dt;
  if(L>edge){if(!slip)say(`WHEEL OVER THE EDGE! Steer ${SAFE}!`,1.6);slip+=dt*.9/STAGE.slip.grace;panic+=9*dt;L+=(steer<-.1?steer*2.2*HELP[help].rescue:key.V&&v<0&&HELP[help].rescue?-.7*HELP[help].rescue:.12*STAGE.slip.creep)*dt;if(steer<-.1&&HELP[help].rescue)psi=Math.min(psi,0);
-  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! "Khaaai!"',2);crash.start();hub.emit('fall')}}else slip=0;
+  if(slip>1.9||L>edge+1){fall=.01;danger=0;say('OVER THE EDGE! "Khaaai!"',2);crash.start({s:S,l:L,vs:Math.cos(psi)*v,vl:Math.sin(psi)*v});hub.emit('fall')}}else slip=0;
  if(Math.abs(v)>4.5&&loose)bump('stones',(Math.abs(v)-4)*dt*.35);
  // passengers only panic near the edge
  danger=Math.max(0,Math.min(1,(L-(edge-.55))/.55));
  if(danger>.6&&v>.5){panic+=danger*3*Math.min(3,v*v/25)*dt;if(noteT<=0)say('"Khai! Khai! Daayein, ustad!"',1)}
- // oncoming jeep waits unless you are tucked into the wide spot
- if(os>-20&&S>STAGE.oncoming.when){const tucked=inBay(S)&&L<-1.9,gap=os-S;
-  if(tucked){ol+=(.7-ol)*dt*2;os-=4*dt;if(noteT<=0&&gap>0)say('Co-driver: "Shabash! Guzarnay do."',1)}
-  else{ol+=(0-ol)*dt*2;if((gap>7&&os>BAY+20)||gap<-5)os-=4*dt;else if(noteT<=0&&gap<34)say(S>BAY+BAYHALF?'No room! Reverse to the wide spot behind you.':`Pull ${SAFE} into the wide spot.`,1.2)}
-  if(gap<4.6&&gap>-4&&Math.abs(L-ol)<1.95){S=os-4.6;v=Math.min(v,0);if(hit<=0){hit=1.2;say('Bumper kiss! "Peechay karo, peechay!"');scrape('bumper');bump('nose',1)}}}
+ rival.step(dt); // the other jeep, and any contact with it (traffic.js)
+ if(fall)return;
  if(panic>=100){panic=100;over('PASSENGERS GOT OUT','They would rather walk. Stay further from the edge, and slow down where it is close.');hub.emit('quit')}
  if(state==='drive'&&S>=END){over('YOU MADE IT!','"Pohanch gaye! Shukriya, ustad."');hub.emit('finish',{panic,help})}}
 function scrape(kind){hub.emit('scrape',kind)}

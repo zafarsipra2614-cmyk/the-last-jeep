@@ -48,7 +48,7 @@ function camera(dt){const k=1-Math.exp(-dt*(swipe.id===null?9:16));swipe.yaw+=(s
  back+=(+backing-back)*(1-Math.exp(-dt*4.5));
  fear+=((fall?.3:state==='drive'?Math.max(danger*.8,slip?1:0):0)-fear)*Math.min(1,dt*2.2);
  const inside=view==='driver'&&!fall,near=inside?.07:view==='hood'&&!fall?.12:.5;if(inside!==wasInside){wasInside=inside;cabin.show(inside);if(!inside)lean=0}
- me.riders[0].visible=!inside&&!fall; // every frame: a restart makes everybody visible again, and from the driver's seat you would look out through him
+ me.riders[0].visible=!inside&&!(fall&&!knocked); // every frame: a restart makes everybody visible again, and from the driver's seat you would look out through him
 if(near!==cam.near){cam.near=near;cam.updateProjectionMatrix()}
  if(fall||view!=='chase')trail=null;
  const fov=fall?fallShot(dt):VIEWS[view](dt,Math.max(look,fear)*(1-back));if(Math.abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}}

@@ -3,20 +3,10 @@
 Every sound is a placeholder made by code until a recording replaces it. WAV (44.1 or 48 kHz, 16-bit or better), mono,
 no music, no limiter or phone "noise reduction", and nobody talking. Loops should hold one steady engine speed.
 
-## 1. Engine (needed first): an old four-cylinder diesel jeep, microphone near the exhaust
+## 1. Engine: done
 
-| File | What to record | Length |
-|---|---|---|
-| engine_idle | Standing still, idling, about 800 rpm | 15 s |
-| engine_idle_load | Just pulling away in first gear, clutch biting | 6 s |
-| engine_low_load / engine_low_coast | About 1,350 rpm: pulling uphill / foot off, rolling in gear | 8 s each |
-| engine_mid_load / engine_mid_coast | About 2,200 rpm, same two ways | 8 s each |
-| engine_high_load / engine_high_coast | About 3,500 rpm, same two ways | 8 s each |
-| engine_start | Key turned, cranking, catching, settling to idle | 3 s |
-| engine_stop | Idling, then switched off, until fully still | 3 s |
-
-If only a few are possible: idle, mid_load, mid_coast, start and stop.
-Optional: the same idle and mid_load recorded from the driver's seat. No turbo recording is needed; this jeep has none.
+"Diesel engine starting, revving and stopping" by chlund, Freesound 500193, CC0 (public domain). `tools/make_engine.py` cuts it into
+js/diesel.js: start-up 0.95-4.3 s, running loop 4.8-10.2 s with a 0.4 s crossfade, switching off 16.2-17.3 s.
 
 ## 2. Voices (Urdu)
 

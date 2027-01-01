@@ -11,6 +11,6 @@ const voices=(()=>{
   update(dt){if(!ready)setup();clock+=dt;
    // nobody talks over a fall
    if(fall){stop();shownT=noteT;return}
-   if(state==='over'&&was==='drive')play(panic>=100?'walk':'done');was=state;
+   if(state==='over'&&was==='drive')play(panic>=100?'walk':S>=END?'done':'');was=state;
    if(state==='drive'&&noteT>0&&(noteT>shownT||note!==shown)){const l=LINES.find(l=>l[0].test(note));if(l&&!(heard[l[1]]>clock)&&(!now||URGENT[l[1]])){heard[l[1]]=clock+l[2];play(l[1])}}
    shown=note;shownT=noteT}}})();

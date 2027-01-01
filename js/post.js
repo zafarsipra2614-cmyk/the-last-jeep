@@ -60,5 +60,5 @@ addEventListener('resize',()=>post.size());
 // step down one level if the frame rate stays poor, unless the player picked a level
 let slow=0;function rateFrames(fps){if(chosen||state!=='drive'||quality==='Low')return;slow=fps<26?slow+1:0;if(slow>=5){slow=0;setQuality(quality==='High'?'Medium':'Low')}}
 function draw(dt){WATER.uT.value+=dt;post.U.t.value=WATER.uT.value;post.U.fear.value=fear;cam.updateMatrixWorld();updateTerrain();ren.info.reset();
- if(Q.shadow){const k=84/Q.shadow*2,f=fall?me.position:world(S+9,L);sun.target.position.set(Math.round(f.x/k)*k,Math.round(f.y/k)*k,Math.round(f.z/k)*k);sun.position.copy(SUN).multiplyScalar(100).add(sun.target.position)}
+ if(Q.shadow){const k=84/Q.shadow*2,f=fall?crash.pos:world(S+9,L);sun.target.position.set(Math.round(f.x/k)*k,Math.round(f.y/k)*k,Math.round(f.z/k)*k);sun.position.copy(SUN).multiplyScalar(100).add(sun.target.position)}
  reflect();if(Q.post)post.frame();else ren.render(scene,cam)}

@@ -11,7 +11,7 @@ const runTimer=(()=>{const PENALTY={wall:2,bumper:2}; // seconds added for each 
  hub.on('tick',dt=>{if(on)drive+=dt});
  hub.on('scrape',kind=>{if(on){scrapes++;extra+=PENALTY[kind]||0}});
  hub.on('fall',()=>{falls++;on=false});
- hub.on('quit',()=>{on=false});
+ hub.on('quit',()=>{on=false});hub.on('knocked',()=>{on=false});
  // the finished run, ready to be kept or, later, sent. Times are whole milliseconds; time includes the penalties
  hub.on('finish',info=>{if(!on)return;on=false;const penalties=extra*1000;
   hub.emit('result',{stage:stageId,time:Math.round(drive*1000)+penalties,penalties,scrapes,falls,help:info.help,version:GAME_VERSION},info)});

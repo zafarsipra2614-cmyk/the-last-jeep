@@ -28,13 +28,17 @@ function render(dt){tension(dt);const here=at(S),th=here.th,y=th-psi*DROP;fx(dt,
  for(const j of[me,other]){const e=j.matrixWorld.elements,a=((cam.position.x-j.position.x)*e[8]+(cam.position.z-j.position.z)*e[10])/Math.max(1,j.position.distanceTo(cam.position));for(const q of j.glow){q.visible=a>0&&!j.dark&&!(j===me&&fall);q.material.opacity=.5*a}}
  for(const m of mists){m.position.x=m.home.x+Math.sin(flap*.05+m.ph)*14;m.position.y=m.home.y+Math.sin(flap*.09+m.ph*2)*5}
  // a wheel over the edge: the jeep drops onto its belly, tilts about the wheels still on the road, and rocks there before it goes
- const over=slip&&!fall?slip:0,camber=.02+(over?Math.min(.35,over*.3)+Math.max(0,over-1.25)*.22+Math.sin(time*7)*.022*Math.min(1,over):0);tilt=over?camber:0;
- if(!fall){me.position.copy(world(S,L));me.position.y-=Math.sin(Math.min(tilt,.36))*.74}
+ const down=fall&&!knocked,over=slip&&!fall?slip:0,camber=.02+(over?Math.min(.35,over*.3)+Math.max(0,over-1.25)*.22+Math.sin(time*7)*.022*Math.min(1,over):0);tilt=over?camber:0;
+ if(!down){me.position.copy(world(S,L));me.position.y-=Math.sin(Math.min(tilt,.36))*.74}
  // orientation as quaternions: heading, then slope, then lean towards the drop, blended smoothly so the body never snaps or gimbal-locks
  qTo.setFromAxisAngle(UP,y).multiply(qA.setFromAxisAngle(SIDE,-here.g)).multiply(qA.setFromAxisAngle(FWD,camber*DROP));
- if(fall);else if(dt&&state!=='menu')me.quaternion.slerp(qTo,1-Math.exp(-dt*16));else me.quaternion.copy(qTo);
- const ot=at(os);other.visible=os>-15;other.position.copy(world(os,Math.min(ol,rightEdge(os)-.8)));other.rotation.set(ot.g,ot.th+Math.PI,0);
- if(slip&&!fall&&Math.abs(v)>.1&&dt)crash.scrapeEdge(dt);if(dt)crash.smokeStep(dt);
+ if(down);else if(dt&&state!=='menu')me.quaternion.slerp(qTo,1-Math.exp(-dt*16));else me.quaternion.copy(qTo);
+ other.visible=os>-15;if(!knocked){const ot=at(os),tip=rival.lean,stir=Math.min(1,Math.abs(ov)/2);other.position.copy(world(os,ol));other.position.y-=Math.sin(tip*.3)*.6;
+  // heading, slope and lean as for your jeep; its body dips under braking and rocks over the stones, and its wheels turn
+  other.quaternion.setFromAxisAngle(UP,ot.th-oa*DROP).multiply(qA.setFromAxisAngle(SIDE,ot.g*-Math.cos(oa))).multiply(qA.setFromAxisAngle(FWD,tip*.3*DROP*Math.cos(oa)));
+  if(dt){const b=other.body;b.rotation.x+=(-oacc*.011+noise(ospin*.5,3)*.012*stir-b.rotation.x)*Math.min(1,dt*6);b.rotation.z+=(noise(ospin*.4,8)*.02*stir-b.rotation.z)*Math.min(1,dt*6);b.position.y=noise(ospin*.9,5)*.018*stir}
+  for(const w of other.wheels)w.rotation.x=ospin;const turn=Math.max(-.4,Math.min(.4,(oa-Math.PI)*-1.5*DROP));for(const w of other.fronts)w.rotation.y=turn}
+ if(slip&&!fall&&Math.abs(v)>.1&&dt)myCrash.scrapeEdge(dt);if(dt){myCrash.smokeStep(dt);if(otherCrash)otherCrash.smokeStep(dt)}
  camera(dt);
  peaks.position.copy(cam.position).multiplyScalar(.95);
  draw(dt);

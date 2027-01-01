@@ -1,7 +1,8 @@
 // The fall and the damage. While driving, only bump() is used here, and it only changes looks.
 // Once the jeep goes over, it becomes a rigid body: gravity, momentum, spin, and 22 simple contact balls against the real cliff shape.
 // Parts are prepared in advance (straight, dented, crumpled). A hit swaps a part or pulls it off; nothing is bent while the game runs.
-const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),R=Math.random,rs=()=>R()*2-1;
+// One of these is made for your jeep and one for the oncoming jeep. J: the jeep it breaks. mine: whether that is yours
+const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),R=Math.random,rs=()=>R()*2-1;
  // ---------- the ground, as solid shapes: road slab, cliff face, valley ----------
  const STEP=60/35,cols=new Map();let lip=0;
  const column=i=>{let c=cols.get(i);if(!c)cols.set(i,c=CLIFF.map((d,k)=>cliffPoint(d,k)(-36+i*STEP)));return c};
@@ -31,15 +32,15 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
   const Nn=[],A=new V3(),B=new V3(),D=new V3();for(let i=0;i<P.length;i+=9){A.set(P[i],P[i+1],P[i+2]);B.set(P[i+3],P[i+4],P[i+5]).sub(A);D.set(P[i+6],P[i+7],P[i+8]).sub(A);B.cross(D).normalize();for(let k=0;k<3;k++)Nn.push(B.x,B.y,B.z)}
   if(amt>.12)for(let i=0;i<C.length;i+=3){const k=.86+.34*noise(P[i]*4,P[i+1]*4+P[i+2]*3);C[i]*=k;C[i+1]*=k;C[i+2]*=k}
   return[P,Nn,C].map(a=>new Float32Array(a))}
- const LOOSE=['roof','doorL','doorR','bumperF','bumperB','bonnet','wingFL','wingFR','wingBL','wingBR','frame'],BAGS=['bag0','bag1','bag2','bag3','bag4'],PANELS=['doorL','doorR','sideL','sideR','wingFL','wingFR','wingBL','wingBR','bonnet','bumperF','bumperB'],W=DROP<0?'R':'L'; // W: the side next to the rock wall
- const ready={};for(const n in me.parts){if(n==='ropes'||n[0]==='b'&&n[1]==='a')continue;const p=me.parts[n];ready[n]=[p,PANELS.includes(n)?p.map(r=>crumple(r,.07,.3)):p,p.map(r=>crumple(r,n==='core'?.17:.24,.34))]}
- for(const n of['ropes',...BAGS])ready[n]=[me.parts[n]];
+ const LOOSE=['roof','doorL','doorR','bumperF','bumperB','bonnet','wingFL','wingFR','wingBL','wingBR','frame'],BAGS=['bag0','bag1','bag2','bag3','bag4'].filter(n=>J.parts[n]),PANELS=['doorL','doorR','sideL','sideR','wingFL','wingFR','wingBL','wingBR','bonnet','bumperF','bumperB'],W=DROP<0?'R':'L'; // W: the side next to the rock wall
+ const ready={};for(const n in J.parts){if(n==='ropes'||n[0]==='b'&&n[1]==='a')continue;const p=J.parts[n];ready[n]=[p,PANELS.includes(n)?p.map(r=>crumple(r,.07,.3)):p,p.map(r=>crumple(r,n==='core'?.17:.24,.34))]}
+ for(const n of BAGS.length?['ropes',...BAGS]:[])ready[n]=[J.parts[n]];
  const level={},gone={};let dirty=false;
- const rebuild=()=>{dirty=false;if(!Object.keys(gone).length&&!Object.values(level).some(Boolean)){me.skin.forEach((m,i)=>{if(m.geometry!==me.whole[i])m.geometry.dispose();m.geometry=me.whole[i]});return}assemble(me,n=>gone[n]?null:ready[n][Math.min(level[n]||0,ready[n].length-1)])};
+ const rebuild=()=>{dirty=false;if(!Object.keys(gone).length&&!Object.values(level).some(Boolean)){J.skin.forEach((m,i)=>{if(m.geometry!==J.whole[i])m.geometry.dispose();m.geometry=J.whole[i]});return}assemble(J,n=>gone[n]?null:ready[n][Math.min(level[n]||0,ready[n].length-1)])};
  const dent=(n,l)=>{if(!gone[n]&&(level[n]||0)<l&&ready[n]){level[n]=l;dirty=true}};
  // ---------- loose things: parts, wheels, luggage, rocks, glass. Each is one ball with spin ----------
  const items=[],shape=(list,mats)=>{const o=new THREE.Group();list.forEach((r,i)=>{if(r[0].length){const m=new THREE.Mesh(merge([r]),mats[i]);m.castShadow=m.receiveShadow=true;o.add(m)}});o.visible=false;scene.add(o);return o};
- const mats=[paintMe,mattMat,clothMat],loose={};
+ const mats=J.skin.map(m=>m.material),loose={};
  for(const n of[...LOOSE,...BAGS]){const list=ready[n][ready[n].length-1],box=new THREE.Box3(),v=new V3();for(const r of list)for(let i=0;i<r[0].length;i+=3)box.expandByPoint(v.set(r[0][i],r[0][i+1],r[0][i+2]));const size=box.getSize(new V3()),o=shape(list,mats);o.scale.x=NARROW;
   const a=[size.x,size.y,size.z],t=a.indexOf(Math.min(...a));loose[n]={o,mid:box.getCenter(new V3()),r:clamp(Math.min(...a)*.5+.05,.06,.3),thin:new V3(+(t===0),+(t===1),+(t===2)),panel:!BAGS.includes(n)}}
  const wheels=[0,1,2,3,4].map(()=>{const o=new THREE.Mesh(wheelGeo,mattMat);o.castShadow=o.receiveShadow=true;o.visible=false;scene.add(o);return{o,mid:new V3(),r:.3,thin:new V3(1,0,0),wheel:true}});
@@ -87,18 +88,18 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
  function drop(it,mid,local,speed){const o=it.o;o.visible=true;it.on=true;it.t=0;it.rest=0;it.q=it.q||new THREE.Quaternion();it.p=it.p||new V3();it.v=it.v||new V3();it.w=it.w||new V3();it.st={s:st.s};it.q.copy(q);if(it.wheel&&local)it.q.multiply(local);
   w1.copy(mid).setX(mid.x*NARROW).sub(COM).applyQuaternion(q);it.p.copy(pos).add(w1);speedAt(w1,it.v).multiplyScalar(.8);it.v.addScaledVector(w1.normalize(),speed*(.6+R()*.6));it.v.y+=R()*2;it.w.copy(ang).multiplyScalar(.6).add(tmp.set(rs(),rs(),rs()).multiplyScalar(4.5));if(!items.includes(it))items.push(it)}
  function tear(n){if(!n||gone[n])return;gone[n]=1;dirty=true;drop(loose[n],loose[n].mid,null,2.4);
-  if(n==='roof'){spill();me.panes.slice(0,3).forEach(p=>p.visible=false);for(const b of BALLS)if(b.c.y>1.9)b.off=true}if(n==='frame')smash();if(n==='wingFL')me.flag.visible=false;if(n==='bumperF')me.plates[1].visible=false;if(n==='bumperB'){me.plates[0].visible=false;spareOff()}}
+  if(n==='roof'){spill();J.panes.slice(0,3).forEach(p=>p.visible=false);for(const b of BALLS)if(b.c.y>1.9)b.off=true}if(n==='frame')smash();if(n==='wingFL')J.flag.visible=false;if(n==='bumperF')J.plates[1].visible=false;if(n==='bumperB'){J.plates[0].visible=false;spareOff()}}
  function spill(){if(gone.ropes)return;gone.ropes=1;dirty=true;for(const n of BAGS){gone[n]=1;drop(loose[n],loose[n].mid,null,2.8)}}
- function smash(){if(gone.glass)return;gone.glass=1;for(const p of me.panes)p.visible=false;w1.set(0,1.7,.5).sub(COM).applyQuaternion(q).add(pos);toss(shards,w1.clone(),30,.055,3,vel);sound.glass(.5)}
- function lights(){if(gone.lights)return;gone.lights=1;me.dark=true;for(const o of[...me.lamps,...me.glow,...me.beams])o.visible=false;w1.set(0,1.1,1.75).sub(COM).applyQuaternion(q).add(pos);toss(shards,w1.clone(),14,.04,2.4,vel);sound.glass(.3)}
- function spareOff(){if(gone.spare)return;gone.spare=1;me.spare.visible=false;drop(wheels[4],me.spare.position,TURN,2.6)}
+ function smash(){if(gone.glass)return;gone.glass=1;for(const p of J.panes)p.visible=false;w1.set(0,1.7,.5).sub(COM).applyQuaternion(q).add(pos);toss(shards,w1.clone(),30,.055,3,vel);sound.glass(.5)}
+ function lights(){if(gone.lights)return;gone.lights=1;J.dark=true;for(const o of[...J.lamps,...J.glow,...J.beams])o.visible=false;w1.set(0,1.1,1.75).sub(COM).applyQuaternion(q).add(pos);toss(shards,w1.clone(),14,.04,2.4,vel);sound.glass(.3)}
+ function spareOff(){if(gone.spare)return;gone.spare=1;J.spare.visible=false;drop(wheels[4],J.spare.position,TURN,2.6)}
  const TURN=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI/2);
- function wheelOff(i){if(i<0||gone['w'+i])return;gone['w'+i]=1;me.wheels[i].visible=false;const m=me.wheels[i].position.clone();m.x/=NARROW;drop(wheels[i],m,null,3);BALLS[i].r=.12}
+ function wheelOff(i){if(i<0||gone['w'+i])return;gone['w'+i]=1;J.wheels[i].visible=false;const m=J.wheels[i].position.clone();m.x/=NARROW;drop(wheels[i],m,null,3);BALLS[i].r=.12}
  function strike(b,speed){const p=w1.copy(pos).add(b.arm).clone(),big=speed>5;if(t-b.hit<.12)return;b.hit=t;
   if(t-lastBig<.1&&!big)return;const fresh=t-lastBig>.16;if(fresh)lastBig=t;
   cloud(p,big?8:3,big?2.5:1.3,big?3:1.4);toss(rocks,p,big?6:2,big?.24:.13,big?3.6:2,vel);if(fresh)sound.crunch(clamp(speed/12,.15,1));
   if(!fresh)return;hits++;where.copy(b.c);where.x/=NARROW;
-  const near=nearest([...LOOSE,'sideL','sideR'],where);dent(near,speed>4?2:1);if(speed>3.4)dent('core',2);WEAR.value.addScalar(speed*.03);
+  const near=nearest([...LOOSE,'sideL','sideR'],where);dent(near,speed>4?2:1);if(speed>3.4)dent('core',2);if(mine)WEAR.value.addScalar(speed*.03);
   if(speed>3)smash();if(where.z>.8&&speed>2.6||hits>3)lights();
   if(speed>3.6){spill();const n=nearest(LOOSE.filter(n=>n!=='frame'||gone.roof),where);tear(n);const i=BALLS.indexOf(b);if(i<4)wheelOff(i)}
   if(hits>=2)spareOff();
@@ -119,14 +120,15 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
   for(const[sw,k]of[[rocks,.5],[shards,.3]]){if(!sw.m.visible)continue;sw.list.forEach((a,i)=>{if(a.on){if(a.t<6)fly(a,dt,a.size*k,.35);sc.set(a.size,a.size*(sw===shards?.35:.8),a.size)}else sc.set(0,0,0);sw.m.setMatrixAt(i,mt.compose(a.p,a.q,sc))});sw.m.instanceMatrix.needsUpdate=true}}
  function smokeStep(dt){for(const o of puffs){if(!o.visible)continue;o.age+=dt;const k=o.age/o.life;if(k>=1){o.visible=false;continue}o.v.multiplyScalar(Math.exp(-dt*(o.smoke?.4:1.8)));o.position.addScaledVector(o.v,dt);o.scale.setScalar(o.size*(.5+k*o.grow));o.material.opacity=o.top*Math.min(1,k*8)*(1-k)}}
  // ---------- phases: tip, tumble, rest (two seconds), fade ----------
- let lipTo=0;const fade=$('fade');let puffT=0;
- const api={get phase(){return phase},get hits(){return hits},get gone(){return gone},get level(){return level},pos,vel,get held(){return held},ground,
-  start(){phase='tip';t=still=hits=held=settle=scrape=0;lastBig=-9;engine=true;me.updateMatrixWorld();q.copy(me.quaternion);pos.copy(COM).applyQuaternion(q).add(me.position);
-   const p=at(S),y=p.th-psi*DROP,c=Math.sin(p.g);st.s=S;lip=rightEdge(S)+.08;lipTo=Math.min(lip,L+.12); // the edge crumbles away under it
+ let lipTo=0,from=0;const fade=$('fade');let puffT=0;
+ const api={get from(){return from},get phase(){return phase},get hits(){return hits},get gone(){return gone},get level(){return level},pos,vel,get held(){return held},ground,
+  // o: where it leaves the road, and its speed along the road and towards the drop
+  start(o){phase='tip';t=still=hits=held=settle=scrape=0;lastBig=-9;engine=true;J.updateMatrixWorld();q.copy(J.quaternion);pos.copy(COM).applyQuaternion(q).add(J.position);
+   const p=at(o.s),c=Math.sin(p.g);from=o.s;st.s=o.s;lip=rightEdge(o.s)+.08;lipTo=Math.min(lip,o.l+.12); // the edge crumbles away under it
    // it leaves with the speed and direction it had
-   vel.set(Math.sin(y)*v,v*c,Math.cos(y)*v);const out=w1.set(-Math.cos(p.th)*DROP,0,Math.sin(p.th)*DROP);vel.addScaledVector(out,.55);ang.set(Math.sin(p.th),0,Math.cos(p.th)).multiplyScalar(.62*DROP);
-   BALLS.forEach((b,i)=>{b.off=false;b.hit=-9;b.wheel=i<4;if(i<4)b.r=.44});for(const b of me.beams)b.visible=false;hideRiders();document.body.classList.add('falling');
-   w1.copy(world(S,rightEdge(S),-.2));toss(rocks,w1.clone(),12,.2,1.2,vel);cloud(w1.clone(),5,1.3,1.2);shotReset=true},
+   const out=w1.set(-Math.cos(p.th)*DROP,0,Math.sin(p.th)*DROP);vel.set(Math.sin(p.th)*o.vs,o.vs*c,Math.cos(p.th)*o.vs).addScaledVector(out,o.vl+.55);ang.set(Math.sin(p.th),0,Math.cos(p.th)).multiplyScalar(.62*DROP);
+   BALLS.forEach((b,i)=>{b.off=false;b.hit=-9;b.wheel=i<4;if(i<4)b.r=.44});for(const b of J.beams)b.visible=false;hideRiders();document.body.classList.add('falling');
+   w1.copy(world(o.s,rightEdge(o.s),-.2));toss(rocks,w1.clone(),12,.2,1.2,vel);cloud(w1.clone(),5,1.3,1.2);shotReset=true},
   step(dt){for(let n=Math.max(1,Math.ceil(dt/.0084)),h=dt/n;n--;){if(phase!=='rest'&&phase!=='fade')sub(h);else t+=h}looseStep(dt);if(dirty)rebuild();
    if(phase==='tip'&&t>1)phase='tumble';
    const moving=phase==='tip'||phase==='tumble';sound.grind(phase==='tumble'&&contacts.length?clamp(scrape/9,0,1):0);
@@ -134,28 +136,32 @@ const crash=(()=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)
    if(!moving||hits>2){shade+=dt;if(shade>.17){shade=0;puffAt(w1.set(rs()*.3,1.2,1.1).sub(COM).applyQuaternion(q).add(pos),.9+R()*.5,tmp.set(.5+rs()*.3,1.9+R()*.6,rs()*.3),true,3)}}
    if(moving){still=vel.length()<.9&&ang.length()<.7&&t>2?still+dt:0;if(still>.25||t>11&&contacts.length&&vel.length()<4){phase='rest';held=0;engine=false;finish();sound.silence()}}
    else{held+=dt;if(phase==='rest'&&held>=2){phase='fade';held=0}if(phase==='fade')fade.style.opacity=Math.min(1,held/.7)}
-   me.position.copy(pos).sub(w1.copy(COM).applyQuaternion(q));me.quaternion.copy(q);hideRiders();return phase==='fade'&&held>.85},
+   J.position.copy(pos).sub(w1.copy(COM).applyQuaternion(q));J.quaternion.copy(q);hideRiders();return phase==='fade'&&held>.85},
   smokeStep,
-  reset(){phase='';for(const k in gone)delete gone[k];for(const k in level)level[k]=0;WEAR.value.set(0,0,0,0);hits=0;rebuild();me.dark=false;for(const o of[...me.panes,...me.plates,...me.lamps,...me.glow,...me.beams,...me.wheels,...me.riders,me.spare,me.flag])o.visible=true;for(const it of items){it.on=false;it.o.visible=false}items.length=0;for(const sw of[rocks,shards]){sw.m.visible=false;for(const a of sw.list)a.on=false}for(const o of puffs)o.visible=false;document.body.classList.remove('falling');fade.style.opacity=0;sound.silence();chip=knock[0]=knock[1]=0},
+  reset(){phase='';for(const k in gone)delete gone[k];for(const k in level)level[k]=0;if(mine)WEAR.value.set(0,0,0,0);hits=0;rebuild();J.dark=false;for(const o of[...J.panes,...J.plates,...J.lamps,...J.glow,...J.beams,...J.wheels,...J.riders,J.spare,J.flag])o.visible=true;for(const it of items){it.on=false;it.o.visible=false}items.length=0;for(const sw of[rocks,shards]){sw.m.visible=false;for(const a of sw.list)a.on=false}for(const o of puffs)o.visible=false;document.body.classList.remove('falling');fade.style.opacity=0;sound.silence();chip=knock[0]=knock[1]=0},
   // ---------- small damage while driving: looks only ----------
   bump(kind,k){const w=WEAR.value;if(kind==='wall'){w.x=Math.min(1,w.x+.22+k*.12);knock[0]++;dent('wingF'+W,1);if(knock[0]>1||k>1.4)dent('door'+W,1);if(knock[0]>2||k>2)dent('side'+W,1);if(knock[0]>3)dent('wingB'+W,1);if(k>1.8){w.y=Math.min(1,w.y+.3);dent('bumperF',1)}cloudAt(S+1.2,leftEdge(S)+.15,.6,3);sound.crunch(.12+Math.min(.3,k*.1))}
    else if(kind==='scrape')w.x=Math.min(.85,w.x+k*.1);
    else if(kind==='nose'){w.y=Math.min(1,w.y+.4);dent('bumperF',1);dent('bonnet',1);sound.crunch(.3)}
    else if(kind==='stones'){chip+=k;if(chip>1){chip=0;knock[1]++;w.z=Math.min(1,w.z+.2);if(knock[1]>2)dent('wingF'+(R()<.5?'L':'R'),1);if(knock[1]>4)dent('door'+(R()<.5?'L':'R'),1);sound.clank(.12)}}
    if(dirty)rebuild()},
+  // the other jeep's dents from being hit on the road
+  knock(kind,k){if(kind==='nose'){dent('bumperF',k>3?2:1);dent('bonnet',1);if(k>5)lights()}else{const a=S<os?'F':'B';dent('wing'+a+'L',1);dent('wing'+a+'R',1);if(k>2){dent('doorL',1);dent('doorR',1)}}if(dirty)rebuild()},
   scrapeEdge(dt){puffT+=dt;if(puffT>.11){puffT=0;cloudAt(S+rs()*1.2,rightEdge(S)+.05,.45,1)}}};
  let chip=0;const knock=[0,0]; // knocks so far this stage: wall, stones
- const cloudAt=(s,l,size,n)=>cloud(world(s,l,.25),n,size,.8),hideRiders=()=>{for(const r of me.riders)r.visible=false};
+ const cloudAt=(s,l,size,n)=>cloud(world(s,l,.25),n,size,.8),hideRiders=()=>{for(const r of J.riders)r.visible=false};
  // by the time it stops, it is a wreck, however it got there
- function finish(){lights();smash();spill();spareOff();for(const n of['roof','doorL','doorR','bumperF'])tear(n);if([0,1,2,3].filter(i=>gone['w'+i]).length<2){wheelOff(DROP<0?2:0);wheelOff(1)}for(const n in ready)dent(n,2);rebuild();say('Everyone jumped clear in time. The jeep did not.',9)}
- return api})();
-const bump=crash.bump;
+ function finish(){lights();smash();spill();spareOff();for(const n of['roof','doorL','doorR','bumperF'])tear(n);if([0,1,2,3].filter(i=>gone['w'+i]).length<2){wheelOff(DROP<0?2:0);wheelOff(1)}for(const n in ready)dent(n,2);rebuild();say(mine?'Everyone jumped clear in time. The jeep did not.':'Its driver jumped clear in time. The jeep did not.',9)}
+ return api};
+// crash: whichever jeep is falling, normally yours. The other one's is prepared while the menu is showing
+const myCrash=makeCrash(me,true);let crash=myCrash,otherCrash=null;const rivalCrash=()=>otherCrash=otherCrash||makeCrash(other,false);setTimeout(rivalCrash,1200);
+const bump=myCrash.bump;
 // the camera for a fall: a wide shot from out over the gorge that follows the jeep down, falling further back all the way to the wreck
 // when a ridge gets between them it swings round or climbs until it can see the jeep again.
 let shotReset=true;const shot={p:new THREE.Vector3(),to:new THREE.Vector3(),look:new THREE.Vector3(),n:new THREE.Vector3(),q:new THREE.Vector3(),pick:0,wait:0};
 const SHOTS=[[0,0],[.55,0],[-.55,0],[1,0],[-1,0],[1.6,0],[-1.6,0],[0,3],[.8,3],[-.8,3],[-1.5,3],[0,6],[1,6],[-1,6],[0,11],[0,20]];
-const inView=from=>{const st={s:S};for(let k=0;k<11;k++){const q=shot.q.copy(from).lerp(crash.pos,k/12);q.y+=.6;if(crash.ground(q.x,q.y-(k?0:1.8),q.z,st,shot.n)>-.25)return false}return true};
-function fallShot(dt){const t=fall,far=ease(.6,4.5,t),p=at(S),d=7.5+far*8,up=2.2+far*.9,near=crash.phase==='rest'||crash.phase==='fade'?1-.24*ease(0,2.2,crash.phase==='rest'?crash.held:2.2):1;
+const inView=from=>{const st={s:crash.from};for(let k=0;k<11;k++){const q=shot.q.copy(from).lerp(crash.pos,k/12);q.y+=.6;if(crash.ground(q.x,q.y-(k?0:1.8),q.z,st,shot.n)>-.25)return false}return true};
+function fallShot(dt){const t=fall,far=ease(.6,4.5,t),p=at(crash.from),d=7.5+far*8,up=2.2+far*.9,near=crash.phase==='rest'||crash.phase==='fade'?1-.24*ease(0,2.2,crash.phase==='rest'?crash.held:2.2):1;
  const aim=([turn,rise])=>{const a=turn+.65+far*.35,o=-Math.cos(p.th)*DROP,w=Math.sin(p.th)*DROP,c=Math.cos(a)*d*near,s=-Math.sin(a)*d*near;return shot.to.set(crash.pos.x+o*c+Math.sin(p.th)*s,crash.pos.y+up+rise,crash.pos.z+w*c+Math.cos(p.th)*s)};
  shot.wait-=dt;if(shotReset||shot.wait<0){shot.wait=.2;if(shotReset){shot.pick=0;shot.late=0}
   // for the last part of the fall, and again once it has stopped, it takes the lowest angle that has a clear view
