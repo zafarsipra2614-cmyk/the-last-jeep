@@ -1,11 +1,11 @@
 // Renderer, camera, sun, haze and shared drawing helpers. All lighting is done in linear HDR colour.
 const ren=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));$('stage').prepend(ren.domElement);
-ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.82*STAGE.sky.light;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.info.autoReset=false;
+ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.82*ROUTE.sky.light;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.info.autoReset=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,1,.5,2500);
 // low sun ahead of the jeep and out over the gorge, worked out from the real heading of the road
-const SUN=(()=>{const a=road[60],b=road[540],f=Math.atan2(b.x-a.x,b.z-a.z)-DROP*STAGE.sky.side;return new THREE.Vector3(Math.sin(f)*.86,STAGE.sky.height,Math.cos(f)*.86).normalize()})(),glsl3=v=>`vec3(${v.toArray().map(x=>x.toFixed(4)).join()})`;
+const SUN=(()=>{const a=road[LEAD],b=road[LEAD+END],f=Math.atan2(b.x-a.x,b.z-a.z)-DROP*ROUTE.sky.side;return new THREE.Vector3(Math.sin(f)*.86,ROUTE.sky.height,Math.cos(f)*.86).normalize()})(),glsl3=v=>`vec3(${v.toArray().map(x=>x.toFixed(4)).join()})`;
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
-const sun=new THREE.DirectionalLight(STAGE.sky.sun,STAGE.sky.power);sun.position.copy(SUN).multiplyScalar(70);scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(ROUTE.sky.sun,ROUTE.sky.power);sun.position.copy(SUN).multiplyScalar(70);scene.add(sun,sun.target);
 sun.shadow.camera.left=sun.shadow.camera.bottom=-42;sun.shadow.camera.right=sun.shadow.camera.top=42;sun.shadow.camera.near=5;sun.shadow.camera.far=190;sun.shadow.bias=-.0012;sun.shadow.normalBias=.14;sun.shadow.radius=2.2;
 // Haze replaces the stock fog in every material: thin air that scatters blue more than red, thicker mist low in the
 // gorge, and a warm glow towards the sun. Opaque surfaces also write distance into alpha for the later passes.
@@ -17,7 +17,7 @@ scene.fog=new THREE.Fog('#ffffff',1,1000);
  varying vec3 vFogW,vFogV;
  vec3 haze(vec3 c){float d=length(vFogV);vec3 r=vFogV/max(d,.001);float y=clamp(vFogV.y/75.,-5.,8.);y=abs(y)<.01?.01:y;
   float od=.00020*d+.00011*d*(1.-exp(-y))/y;vec3 T=exp(-od*vec3(.72,.95,1.3));
-  float m=max(dot(r,${glsl3(SUN)}),0.);vec3 glow=${STAGE.sky.clear?'vec3(.27,.36,.47)':'vec3(.31,.34,.375)'}+vec3(1.,.74,.47)*(.09*pow(m,4.)+.34*pow(m,24.));
+  float m=max(dot(r,${glsl3(SUN)}),0.);vec3 glow=${ROUTE.sky.clear?'vec3(.27,.36,.47)':'vec3(.31,.34,.375)'}+vec3(1.,.74,.47)*(.09*pow(m,4.)+.34*pow(m,24.));
   return c*T+glow*(1.-T);}
  #endif`;
  C.tonemapping_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=haze(gl_FragColor.rgb);\n#endif\n'+C.tonemapping_fragment;

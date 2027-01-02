@@ -25,7 +25,7 @@ const post=(()=>{const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),s=new T
  const final=mk(`#include <tonemapping_pars_fragment>
  void main(){vec4 a=texture2D(air,u);vec3 c=texture2D(tex,u).rgb*a.a+a.rgb+texture2D(glow,u).rgb*.28+texture2D(wide,u).rgb*.22;
   // film grade: heavier vignette, cold shadows, warm highlights; colour drains and the frame closes in with fear
-  vec2 q=(u-.5)*vec2(1.,1.12);c*=1.-smoothstep(.25,.9-fear*.22,length(q))*(.5+fear*.4);c=ACESFilmicToneMapping(c*${(1.12*STAGE.sky.light).toFixed(3)});
+  vec2 q=(u-.5)*vec2(1.,1.12);c*=1.-smoothstep(.25,.9-fear*.22,length(q))*(.5+fear*.4);c=ACESFilmicToneMapping(c*${(1.12*ROUTE.sky.light).toFixed(3)});
   float l=dot(c,vec3(.25,.65,.1));c=mix(vec3(l),c,.90-fear*.35);c+=mix(vec3(-.006,.001,.010),vec3(.018,.004,-.020),smoothstep(.02,.55,l));c=max(c,vec3(0.));c=mix(c,c*c*(3.-2.*c),.22);
   c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,vec3(greaterThan(c,vec3(.0031308))));gl_FragColor=vec4(c+(fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))-.5)/255.,1.);}`);
  let T=null;const run=(m,to)=>{quad.material=m;ren.setRenderTarget(to);ren.render(s,c)};

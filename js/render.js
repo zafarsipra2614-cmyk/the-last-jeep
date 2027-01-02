@@ -1,8 +1,8 @@
 // Per-frame effects, camera and HUD
-const dust=Array.from({length:26},()=>{const p=sprite('#c9c0b2',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0;
-function fx(dt,y){spin+=v*dt/.47;for(const w of me.wheels)w.rotation.x=spin;for(const w of me.fronts)w.rotation.y=-steer*LOCK*DROP;me.steering.rim.rotation.z=steer*DROP*1.9;
+const dust=Array.from({length:26},()=>{const p=sprite('#c9c0b2',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0,slipSpin=0; // slipSpin: extra turning of the back wheels when they spin on gravel
+function fx(dt,y){spin+=v*dt/.47;slipSpin+=spinning*(key.V?-1:1)*11*dt;me.wheels.forEach((w,i)=>{w.rotation.x=spin+(i%2?slipSpin:0)});for(const w of me.fronts)w.rotation.y=-steer*LOCK*DROP;me.steering.rim.rotation.z=steer*DROP*1.9;
  const bumpy=Math.min(1,Math.abs(v)/6);me.riders.forEach((r,i)=>{r.position.y=1.45+Math.sin(spin*1.7+i*2)*.04*bumpy;r.rotation.z=(-steer*.14*bumpy-danger*.16)*DROP});
- dt0+=dt;if(state==='drive'&&Math.abs(v)>2&&dt0>.06){dt0=0;const p=dust[di++%dust.length];p.age=0;p.position.copy(world(S-1.7,L+(di%2?.72:-.72),.3))}
+ dt0+=dt;if(state==='drive'&&(Math.abs(v)>2||spinning>.25)&&dt0>.06){dt0=0;const p=dust[di++%dust.length];p.age=0;p.position.copy(world(S-1.7,L+(di%2?.72:-.72),.3))}
  for(const p of dust){p.age+=dt;const k=p.age/1.3;p.material.opacity=k<1?.45*(1-k):0;p.scale.setScalar(.6+k*2.4);p.position.y+=dt*.5}}
 const debris=Array.from({length:18},()=>{const m=add(stone,mat('#a39c94'));m.visible=false;m.age=9;return m});let dn=0,dc=0,look=0;
 function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,slip?1:0):0;look+=(d-look)*Math.min(1,dt*3);

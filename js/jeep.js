@@ -10,7 +10,7 @@ const WEAR={value:new THREE.Vector4(0,0,0,0)};
 const paintMe=surface({vertexColors:true,roughness:.38,metalness:.35,envMapIntensity:.95},{rim:.2,patch(sh){dirt(sh,'.72');sh.uniforms.uWear=WEAR;sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular=reflectedLight.directSpecular/(1.+3.5*reflectedLight.directSpecular);')
  .replace('varying vec3 vO;','varying vec3 vO;uniform vec4 uWear;').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  roughnessFactor=mix(roughnessFactor,.6,bare);`).replace('mud);',`mud);
- {float low=smoothstep(1.25,.7,vO.y),k=max(max(uWear.x*smoothstep(.55,.8,vO.x*${DROP.toFixed(1)}),uWear.w*smoothstep(.55,.8,-vO.x*${DROP.toFixed(1)})),max(uWear.y*smoothstep(1.3,1.6,vO.z),uWear.z*low*.8));
+ {float low=smoothstep(1.25,.7,vO.y),k=max(max(uWear.x*smoothstep(.55,.8,-vO.x),uWear.w*smoothstep(.55,.8,vO.x)),max(uWear.y*smoothstep(1.3,1.6,vO.z),uWear.z*low*.8));
   float lines=vnoise(vec3(vO.x*4.,vO.y*46.,vO.z*1.7)),chips=vnoise(vO*vec3(34.,34.,30.));
   bare=k*max(smoothstep(.86-.34*k,.94-.3*k,lines),smoothstep(.9-.2*k,.96-.2*k,chips));
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.16,.07,.035),vec3(.42,.41,.39),smoothstep(.45,.75,bare)),bare);}`).replace('float mud;','float mud,bare=0.;')}});
@@ -133,5 +133,5 @@ const me=jeep('#093a37','GLT 4471','#a59678',true),other=jeep('#8f1712','GLT 120
 // a blue jeep already parked past the finish line
 {const p=jeep('#1f3fa0','GLT 3056','#6d6a58');p.position.copy(world(END+10,-3.9));p.rotation.set(-at(END+10).g,at(END+10).th,0)}
 // finish banner, slung between two poles
-{const G=new THREE.Group();G.position.copy(world(END,.05));G.rotation.y=at(END).th;scene.add(G);const w=WIDE-.15;for(const x of[-w/2,w/2]){const p=add(new THREE.CylinderGeometry(.06,.08,4.4,8),mat('#5a4030'),new THREE.Vector3(x,2,0),G);p.castShadow=true}
+{const G=new THREE.Group();G.position.copy(world(END,.05));G.rotation.y=at(END).th;scene.add(G);const w=half(END)*2-.15;for(const x of[-w/2,w/2]){const p=add(new THREE.CylinderGeometry(.06,.08,4.4,8),mat('#5a4030'),new THREE.Vector3(x,2,0),G);p.castShadow=true}
  const b=add(new THREE.PlaneGeometry(w,.62,12,2),mat('#c9a227',{flatShading:false}),new THREE.Vector3(0,3.7,0),G);const p=b.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)-.12*(1-(p.getX(i)*2/w)**2));b.castShadow=true}

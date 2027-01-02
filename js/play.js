@@ -1,5 +1,5 @@
-// What makes the drive a stage: boarding, the co-driver and passengers, first-run hints, the clock, the stage menu and the finish
-// screen. It reads the stage from stages.js and listens to the noticeboard; the driving rules are in game.js.
+// Around the driving: boarding, the co-driver and passengers, first-run hints, the clock, the menu and the finish
+// screen. It reads the drive from route.js and listens to the noticeboard; the driving rules are in game.js.
 // ---------- boarding: two passengers wait beside the jeep, walk to the back and climb in ----------
 const boarding=(()=>{const people=[['#a8483f',0,1.6,-2.9,2.6],['#3f7f7a',0,-.9,-3.1,1.2]].map(([shirt,cap,ds,l,at],i)=>{ // at: seconds left when this one is in
   const g=new THREE.Group(),k=kit(false),coat=new THREE.CylinderGeometry(.2,.27,.56,10);coat.scale(1.1,1,.75);k.put(coat,shirt,0,.9,0);
@@ -13,27 +13,29 @@ const boarding=(()=>{const people=[['#a8483f',0,1.6,-2.9,2.6],['#3f7f7a',0,-.9,-
    else if(!p.in&&waiting){ride.vl-=.35;ride.vp+=.25;effects.shot('impact_small',.12,1.3)}
    p.in=!out}}}})();
 // ---------- lines and hints along the road ----------
-const guide=(()=>{const el=$('hint'),KEY='jeep-hints-'+STAGE_ID,keys=!matchMedia('(pointer:coarse)').matches;let first=true,said=new Set(),shown=new Set(),left=0;
+const guide=(()=>{const el=$('hint'),KEY='jeep-hints-road',keys=!matchMedia('(pointer:coarse)').matches;let first=true,said=new Set(),shown=new Set(),left=0;
  try{first=localStorage.getItem(KEY)!=='seen'}catch(e){}
  const hide=()=>{left=0;el.hidden=true};
  hub.on('start',()=>{said.clear();hide()});hub.on('restart',()=>{said.clear();hide()});hub.on('fall',hide);hub.on('quit',hide);
- // "first run" lasts until the stage has been finished once; a hint already read is not repeated after a fall
- hub.on('finish',()=>{first=false;hide();try{localStorage.setItem(KEY,'seen')}catch(e){}});
+ // "first run" lasts until the first checkpoint has been reached once; a hint already read is not repeated after a fall
+ hub.on('resume',()=>{said.clear();hide()});hub.on('checkpoint',()=>{first=false;hide();try{localStorage.setItem(KEY,'seen')}catch(e){}});
  return{update(dt){if(state!=='drive'||fall||board>0)return;
-  for(const q of STAGE.lines)if(S>=q.at&&S<q.at+12&&!said.has(q)&&!slip){if(q.co){said.add(q);say('Co-driver: '+q.co,3)}else if(noteT<=0){said.add(q);if(!q.fast||v>q.fast)say(q.rider,2.4)}}
-  if(first)for(const h of STAGE.hints)if(S>=h.at&&S<h.at+16&&!shown.has(h)&&motor===(h.off?'off':'on')){shown.add(h);el.textContent=keys&&h.keys||h.text;el.hidden=false;left=5}
-  if(left>0&&(S>4||STAGE.hints.indexOf([...shown].pop())>1)&&(left-=dt)<=0)hide()}}})();
+  for(const q of ROUTE.lines)if(S>=q.at&&S<q.at+12&&!said.has(q)&&!slip){if(q.co){said.add(q);say('Co-driver: '+q.co,3)}else if(noteT<=0){said.add(q);if(!q.fast||v>q.fast)say(q.rider,2.4)}}
+  if(first)for(const h of ROUTE.hints)if(S>=h.at&&S<h.at+16&&!shown.has(h)&&motor===(h.off?'off':'on')){shown.add(h);el.textContent=keys&&h.keys||h.text;el.hidden=false;left=5}
+  if(left>0&&(S>4||ROUTE.hints.indexOf([...shown].pop())>1)&&(left-=dt)<=0)hide()}}})();
 // ---------- the clock on the plate ----------
-const clock=(()=>{let was='',best='';return()=>{const t=runTimer.text(runTimer.time*1000);if(t!==was)$('clock').textContent=was=t;const b=results.best(STAGE_ID),s=b?'Best '+runTimer.text(b.time):'';if(s!==best)$('best').textContent=best=s}})();
-// ---------- the stage menu ----------
-function stageMenu(){const box=$('levels');box.textContent='';for(const id in STAGES){const q=STAGES[id],b=document.createElement('button'),n=document.createElement('small'),best=results.best(id);
-  b.textContent=q.name;n.textContent=q.ready?q.length+' m':q.needs?'Locked':'Coming next';b.append(n);b.disabled=!q.ready;b.dataset.stage=id;b.setAttribute('aria-pressed',id===STAGE_ID);b.title=q.about;box.append(b);
-  if(id===STAGE_ID)$('levelText').textContent=q.about+(best?' Best time '+runTimer.text(best.time)+'.':' Stars: finish, calm passengers, no scrapes.')}}
-stageMenu();
+const clock=(()=>{let was='',best='';return()=>{const t=runTimer.text(runTimer.time*1000);if(t!==was)$('clock').textContent=was=t;const b=results.best(ROUTE.id),s=b?'Best '+runTimer.text(b.time):'';if(s!==best)$('best').textContent=best=s}})();
+// ---------- the menu: carry on from the last checkpoint, or start a new drive ----------
+function mainMenu(){const on=openDrive?from:progress.save?progress.save.at:0,best=results.best(ROUTE.id),T=runTimer.text;$('go').textContent=on?`Continue from ${on} m`:state==='menu'?'Start driving':'Drive again';$('fresh').hidden=!on;
+ const clock=openDrive?runTimer.time:progress.save?progress.save.drive+progress.save.extra:0;
+ $('save').textContent=on?`${!openDrive&&progress.save.run?'Your time':'Clock so far'} ${T((!openDrive&&progress.save.run?progress.save.run.time:clock*1000))}.${openDrive||progress.save.run?'':' A best time only counts when the whole drive is done in one sitting.'}`:best?`Best time ${T(best.time)}.`:'Checkpoints at 500, 1000, 1500 and 1800 m are saved on this device.'}
+mainMenu();
 // ---------- the finish screen ----------
 {const STAR='M12 2l3 6.500 7.100.8-5.300 4.800 1.500 7L12 17.600 5.700 21.100l1.500-7L1.900 9.300 9 8.500z',box=$('result');
  hub.on('start',()=>{box.hidden=true});
- hub.on('kept',(run,{isBest,old},info)=>{const calm=info.panic<=STAGE.calm,won=[['Finished',true],['Calm passengers',calm],['No scrapes',!run.scrapes]],secs=run.time/1000,tip=Math.max(0,Math.round((100-info.panic)*20-secs*3)),T=runTimer.text;
-  box.innerHTML=`<div id="stars">${won.map(([n,on])=>`<div class="${on?'won':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR}" fill="${on?'#f2a52b':'#0006'}" stroke="${on?'#ffd68a':'#8b8375'}" stroke-width="1.2" stroke-linejoin="round"/></svg><span>${n}<span hidden>: ${on?'won':'missed'}</span></span></div>`).join('')}</div><div id="runTime">${T(run.time)}${isBest?'<b>New best</b>':''}</div><p>${[run.scrapes?`${run.scrapes} scrape${run.scrapes>1?'s':''}: +${run.penalties/1000} s`:'No penalties',run.falls?`${run.falls} fall${run.falls>1?'s':''} before this run`:'',!isBest?'Best '+T(old.time):old?'Before '+T(old.time):''].filter(Boolean).join(' · ')} · Fare Rs ${STAGE.fare} + tip Rs ${tip}</p>`;
-  box.hidden=false;stageMenu()})}
+ let kept=null;hub.on('kept',(run,how)=>{kept=how});
+ hub.on('resume',()=>{box.hidden=true;kept=null});
+ hub.on('finish',info=>{const run=runTimer.run,{isBest,old}=kept||{isBest:false,old:results.best(ROUTE.id)},calm=info.panic<=ROUTE.calm,won=[['Finished',true],['Calm passengers',calm],['No scrapes',!run.scrapes]],secs=run.time/1000,tip=Math.max(0,Math.round((100-info.panic)*20-secs*3)),T=runTimer.text;
+  box.innerHTML=`<div id="stars">${won.map(([n,on])=>`<div class="${on?'won':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR}" fill="${on?'#f2a52b':'#0006'}" stroke="${on?'#ffd68a':'#8b8375'}" stroke-width="1.2" stroke-linejoin="round"/></svg><span>${n}<span hidden>: ${on?'won':'missed'}</span></span></div>`).join('')}</div><div id="runTime">${T(run.time)}${isBest?'<b>New best</b>':''}</div><p>${[run.scrapes?`${run.scrapes} scrape${run.scrapes>1?'s':''}: +${run.penalties/1000} s`:'No penalties',run.falls?`${run.falls} fall${run.falls>1?'s':''}`:'No falls',!run.single?'Not one sitting, so no best time':'',isBest?old?'Before '+T(old.time):'':old?'Best '+T(old.time):''].filter(Boolean).join(' · ')} · Fare Rs ${ROUTE.fare} + tip Rs ${tip}</p>`;
+  box.hidden=false;mainMenu()})}
 function play(dt){boarding.update();guide.update(dt);clock()}

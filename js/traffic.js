@@ -29,7 +29,7 @@ const rival=(()=>{const HL=1.95,HW=.92,INERTIA=1.56,CRUISE=7,STOP=BAY+BAYHALF+5,
  // room to pass: how far your jeep reaches towards the drop, and how far over the other one can go with its wheels still on the road
  const reach=()=>Math.max(...corners(S,L,psi).map(p=>p[1]))+HW,brink=s=>{let e=9;for(let d=-6;d<=6;d+=2)e=Math.min(e,rightEdge(s+d));return e-.82};
  function drive(dt){const gap=os-S,past=gap<-4.5,need=reach(),fits=need+.06<=brink(S),clear=past||fits;let want=0;
-  if(S>STAGE.oncoming.when||os<STAGE.oncoming.from-1)want=CRUISE;
+  if(S>ROUTE.oncoming.when||os<ROUTE.oncoming.from-1)want=CRUISE;
   // no room: it brakes for the waiting place, or backs up to it if it had already come further
   const room=m=>Math.sqrt(2*3.2*Math.max(0,m));if(!clear)want=os>STOP-.5?Math.min(want,room(os-STOP)):os<STOP-1?-2.5:0;
   // and it never drives into you while it is still moving over
@@ -40,11 +40,11 @@ const rival=(()=>{const HL=1.95,HW=.92,INERTIA=1.56,CRUISE=7,STOP=BAY+BAYHALF+5,
   const now=-ov,next=toward(now,want,(want>now?2.6:4.5)*dt);oacc=(next-now)/dt;
   // it keeps to the drop side while it squeezes past you, and steers by turning, not by sliding
   const aim=!past&&fits&&gap<32?Math.max(0,Math.min(need+.2,brink(os))):0,turn=next<0?0:Math.max(-.22,Math.min(.22,(aim-ol)*.28));oa+=(Math.PI-turn-oa)*Math.min(1,dt*1.5*Math.min(2,Math.abs(next)));ow=0;ov=next*cos(oa);olv=next*sin(oa);
-  if(noteT<=0&&want<.6&&!clear&&gap<40&&S>STAGE.oncoming.when)say(S>BAY+BAYHALF?'No room! Reverse to the wide spot behind you.':inBay(S)?`A little more to the ${SAFE}, close to the rock.`:`Pull ${SAFE} into the wide spot.`,1.2);
+  if(noteT<=0&&want<.6&&!clear&&gap<40&&S>ROUTE.oncoming.when)say(S>BAY+BAYHALF?'No room! Reverse to the wide spot behind you.':inBay(S)?`A little more to the ${safeSide()}, close to the rock.`:`Pull ${safeSide()} into the wide spot.`,1.2);
   else if(noteT<=0&&fits&&gap>0&&gap<34)say('Co-driver: "Shabash! Guzarnay do."',1)}
  // brakes on and tyres skidding over gravel after a hit
  function skid(dt){const sp=Math.hypot(ov,olv),f=Math.max(0,sp-1.7*dt)/(sp||1);oacc=0;ov*=f;olv*=f;ow=toward(ow,0,1.5*dt);shoved-=dt;if(shoved<=0&&(sp>.1||Math.abs(ow)>.1))shoved=.05}
- return{reset(){os=STAGE.oncoming.from;ol=0;ov=olv=ow=ospin=oacc=shoved=kl=kw=0;oa=Math.PI;knocked=backing=false},touch,
+ return{reset(){os=ROUTE.oncoming?ROUTE.oncoming.from:-99;ol=0;ov=olv=ow=ospin=oacc=shoved=kl=kw=0;oa=Math.PI;knocked=backing=false},touch,
   step(dt){if(os<-20)return;const n=Math.max(1,Math.ceil(dt/.009)),h=dt/n;
    if(shoved>0)skid(dt);else drive(dt);
    for(let i=0;i<n;i++){os+=ov*h;ol+=olv*h;oa+=ow*h;collide();

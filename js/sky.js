@@ -15,11 +15,11 @@ const skyCube=new THREE.WebGLCubeRenderTarget(512,{type:THREE.HalfFloatType,form
    vec3 T=exp(-(bR*(od.x+os.x)+bM*1.1*(od.y+os.y)));R+=dn.x*T;M+=dn.y*T;}
   float c=dot(r,S),g=.76;return 15.*(R*bR*.0597*(1.+c*c)+M*bM*.1194*((1.-g*g)*(1.+c*c))/((2.+g*g)*pow(1.+g*g-2.*g*c,1.5)));}
  void main(){vec3 r=normalize(d),u=normalize(vec3(r.x,max(r.y,.012),r.z));vec3 c=scatter(u);float s=max(dot(r,S),0.);
-  if(r.y>0.){vec3 p=vec3(u.xz/(u.y+.16)*1.5,3.7);float w=fbm(p+fbm(p*1.7)*.9),n=smoothstep(${STAGE.sky.clear?'.56,.80':'.34,.60'},w+.10*(1.-pow(s,5.))),lit=fbm(p+vec3(S.xz*.16,.1)+fbm(p*1.7)*.9);
+  if(r.y>0.){vec3 p=vec3(u.xz/(u.y+.16)*1.5,3.7);float w=fbm(p+fbm(p*1.7)*.9),n=smoothstep(${ROUTE.sky.clear?'.56,.80':'.34,.60'},w+.10*(1.-pow(s,5.))),lit=fbm(p+vec3(S.xz*.16,.1)+fbm(p*1.7)*.9);
    // heavy storm cloud: dark bellies, torn bright edges, and a break where the sun is. On a clear stage, a few thin white ones
-   vec3 cl=mix(${STAGE.sky.clear?'vec3(1.05,1.05,1.05),vec3(.62,.66,.72)':'vec3(.70,.71,.74),vec3(.10,.115,.145)'},smoothstep(.36,.70,lit*.6+w*.45))*(1.+2.2*pow(s,7.)*vec3(1.,.84,.62));c=mix(c,cl,n*(.97-.75*pow(s,60.))*smoothstep(-.02,.09,r.y));
+   vec3 cl=mix(${ROUTE.sky.clear?'vec3(1.05,1.05,1.05),vec3(.62,.66,.72)':'vec3(.70,.71,.74),vec3(.10,.115,.145)'},smoothstep(.36,.70,lit*.6+w*.45))*(1.+2.2*pow(s,7.)*vec3(1.,.84,.62));c=mix(c,cl,n*(.97-.75*pow(s,60.))*smoothstep(-.02,.09,r.y));
    c+=disk*(1.-n*.8)*(vec3(26.,20.,13.)*smoothstep(.9992,.9996,s)+vec3(1.,.72,.42)*pow(s,350.)*1.2);}
-  else c=mix(c,vec3(.20,.17,.14),smoothstep(0.,-.12,r.y));
+  else c=mix(c,vec3(.20,.17,.14),smoothstep(-.07,-.3,r.y));
   if(disk<.5)c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.55)*vec3(1.04,1.,.93);gl_FragColor=vec4(min(c,vec3(30.)),1.);
   #include <encodings_fragment>
  }`});

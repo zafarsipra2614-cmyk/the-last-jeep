@@ -83,6 +83,6 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    leaf-=dt*Math.min(1,sp/2);if(leaf<0){leaf=6+R()*9;shot('bushes_rustle',.1+R()*.07)}
    loop('metal_scrape',falling?grindTo*.5:0,.8+grindTo*.35,air,.04);
    // the other driver sounds his horn once as he comes round to you
-   const gap=os-S;if(!live)passed=false;else if(!passed&&S>STAGE.oncoming.when&&gap<62&&gap>20){passed=true;const h=blow(.1,.89);if(h)h.s.stop(ac.currentTime+1.5)}}}})();
+   const gap=os-S;if(!live)passed=false;else if(!passed&&ROUTE.oncoming&&S>ROUTE.oncoming.when&&gap<62&&gap>20){passed=true;const h=blow(.1,.89);if(h)h.s.stop(ac.currentTime+1.5)}}}})();
 // what the crash asks for (see crash.js). Silence afterwards is part of it
 const sound={crunch(k){effects.shot(k>.42?'impact_big':'impact_small',Math.min(.95,.22+k*.75),1.12-k*.25)},clank(k){effects.shot('impact_small',k*1.1,1.45)},glass(k){effects.shot('glass',k*.8)},grind(k){effects.grind(k)},silence(){effects.grind(0);effects.wreck(!!fall)}};

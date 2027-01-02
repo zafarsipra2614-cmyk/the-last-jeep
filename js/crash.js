@@ -4,7 +4,7 @@
 // One of these is made for your jeep and one for the oncoming jeep. J: the jeep it breaks. mine: whether that is yours
 const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),R=Math.random,rs=()=>R()*2-1;
  // ---------- the ground, as solid shapes: road slab, cliff face, valley ----------
- const STEP=60/35,cols=new Map();let lip=0;
+ const STEP=60/35,cols=new Map();let lip=0,from=0,turns=false; // turns: falling among hairpin legs, where the ground is the hillside from track.js
  const column=i=>{let c=cols.get(i);if(!c)cols.set(i,c=CLIFF.map((d,k)=>cliffPoint(d,k)(-36+i*STEP)));return c};
  const colAt=(c,h)=>{if(h>=c[0][1])return c[0][0];for(let k=1;k<c.length;k++)if(h>=c[k][1]){const a=c[k-1],b=c[k];return a[0]+(b[0]-a[0])*(a[1]-h)/Math.max(.05,a[1]-b[1])}const e=c[c.length-1];return e[0]+(e[1]-h)*.3};
  const cliffAt=(s,h)=>{const q=(clamp(s,-30,N-50)+36)/STEP,i=Math.floor(q),f=q-i;return colAt(column(i),h)*(1-f)+colAt(column(i+1),h)*f};
@@ -14,10 +14,23 @@ const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math
  const place=(x,z,st)=>{for(let k=0;k<3;k++){const p=at(st.s),dx=x-p.x,dz=z-p.z;st.s=clamp(st.s+clamp((dx*Math.sin(p.th)+dz*Math.cos(p.th))*.7,-3,3),-30,N-50)}const p=at(st.s);st.off=Math.abs((x-p.x)*Math.sin(p.th)+(z-p.z)*Math.cos(p.th))>4;st.l=((x-p.x)*-Math.cos(p.th)+(z-p.z)*Math.sin(p.th))*DROP;st.y=p.y;st.th=p.th;return st};
  const nA=new V3(),nB=new V3();
  // how deep a point is inside the ground; n is the way out
- function ground(x,y,z,st,n){place(x,z,st);const h=y-st.y;let pen=-1;
+  // Around hairpins and on gentle slopes a fall uses the ground exactly as it is drawn: when it starts, the rock faces nearby are
+  // written into a height map. MW cells of MC metres each way, centred on the place where the jeep leaves the road
+  const MW=264,MC=.75,map=new Float32Array(MW*MW);let mx=0,mz=0;
+  function survey(x,z){mx=x-MW*MC/2;mz=z-MW*MC/2;map.fill(-1e9);const X1=mx+MW*MC,Z1=mz+MW*MC;
+   for(const g of faces){const b=g.boundingBox;if(b.max.x<mx||b.min.x>X1||b.max.z<mz||b.min.z>Z1)continue;const P=g.attributes.position.array,I=g.index&&g.index.array,n=I?I.length:P.length/3;
+    for(let k=0;k<n;k+=3){const a=(I?I[k]:k)*3,b=(I?I[k+1]:k+1)*3,c=(I?I[k+2]:k+2)*3,ax=(P[a]-mx)/MC,az=(P[a+2]-mz)/MC,bx=(P[b]-mx)/MC,bz=(P[b+2]-mz)/MC,cx=(P[c]-mx)/MC,cz=(P[c+2]-mz)/MC,d=(bx-ax)*(cz-az)-(cx-ax)*(bz-az);if(Math.abs(d)<1e-6)continue;
+     const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(MW-1,Math.floor(Math.max(ax,bx,cx))),z0=Math.max(0,Math.ceil(Math.min(az,bz,cz))),z1=Math.min(MW-1,Math.floor(Math.max(az,bz,cz)));
+     for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const v=((i-ax)*(cz-az)-(cx-ax)*(j-az))/d,w=((bx-ax)*(j-az)-(i-ax)*(bz-az))/d;if(v<-.001||w<-.001||v+w>1.002)continue;const y=P[a+1]+(P[b+1]-P[a+1])*v+(P[c+1]-P[a+1])*w,q=j*MW+i;if(y>map[q])map[q]=y}}}}
+  function drawn(x,z){const u=(x-mx)/MC,v=(z-mz)/MC,g=land(x,z,nB);if(u<0||v<0||u>=MW-1||v>=MW-1)return g;const i=u|0,j=v|0,a=u-i,b=v-j,q=j*MW+i,m=k=>map[k]<-1e8?g:Math.max(g,map[k]);return(m(q)*(1-a)+m(q+1)*a)*(1-b)+(m(q+MW)*(1-a)+m(q+MW+1)*a)*b}
+  // right where it leaves the road the edge has crumbled, which the drawn ground does not know
+  const hillAt=(x,z)=>{const r=road[Math.round(from)+LEAD],dx=x-r.x,dz=z-r.z;if(dx*dx+dz*dz<81){const i=nearRoad(x,z,Math.round(from)+LEAD,12),q=road[i],l=(-(x-q.x)*Math.cos(q.th)+(z-q.z)*Math.sin(q.th))*sideAt(i-LEAD);if(l<half(i-LEAD)+.5)return hill(x,z,i,lip)}return drawn(x,z)};
+  function ground(x,y,z,st,n){if(turns){const h=hillAt(x,z);if(y-h>2.5){n.set(0,1,0);return h-y}
+    const e=.4;n.set(hillAt(x-e,z)-hillAt(x+e,z),2*e,hillAt(x,z-e)-hillAt(x,z+e)).normalize();return(h-y)*n.y}
+   place(x,z,st);const h=y-st.y;let pen=-1;
   if(h<.5&&st.l<30&&!st.off){const top=h>-.45,edge=top?lip:Math.min(cliffAt(st.s,h),lip+(-h-.45)*1.2),side=edge-st.l;
    if(side>0||h<0){if(side>-1&&top&&-h<side){pen=-h;n.set(0,1,0)}else if(h<0){const c=Math.cos(st.th),s=Math.sin(st.th),a=top?0:cliffAt(st.s+.8,h)-cliffAt(st.s-.8,h);nA.set(-c*DROP,.3,s*DROP).addScaledVector(nB.set(s,0,c),-clamp(a/1.6,-1,1)).normalize();pen=side*.9;n.copy(nA)}}}
-  if(st.l>3||st.off){let g;if(st.l<16&&!st.off){g=st.y+cliff(st.l);nB.set(-Math.cos(st.th)*DROP*.95,1,Math.sin(st.th)*DROP*.95).normalize()}else g=land(x,z,nB);const q=(g-y)*nB.y;if(q>pen){pen=q;n.copy(nB)}}
+  if(st.l>3||st.off){let g;if(st.l<16&&!st.off){const k=sheer(st.s);g=st.y+cliff(st.l,k);const m=Math.min(.95,.62+k*.33);nB.set(-Math.cos(st.th)*DROP*m,1,Math.sin(st.th)*DROP*m).normalize()}else g=land(x,z,nB);const q=(g-y)*nB.y;if(q>pen){pen=q;n.copy(nB)}}
   return pen}
  // ---------- prepared damage ----------
  // split long triangles so a flat panel has something to bend, then push it in; the same place always moves the same way, so no cracks open
@@ -32,7 +45,7 @@ const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math
   const Nn=[],A=new V3(),B=new V3(),D=new V3();for(let i=0;i<P.length;i+=9){A.set(P[i],P[i+1],P[i+2]);B.set(P[i+3],P[i+4],P[i+5]).sub(A);D.set(P[i+6],P[i+7],P[i+8]).sub(A);B.cross(D).normalize();for(let k=0;k<3;k++)Nn.push(B.x,B.y,B.z)}
   if(amt>.12)for(let i=0;i<C.length;i+=3){const k=.86+.34*noise(P[i]*4,P[i+1]*4+P[i+2]*3);C[i]*=k;C[i+1]*=k;C[i+2]*=k}
   return[P,Nn,C].map(a=>new Float32Array(a))}
- const LOOSE=['roof','doorL','doorR','bumperF','bumperB','bonnet','wingFL','wingFR','wingBL','wingBR','frame'],BAGS=['bag0','bag1','bag2','bag3','bag4'].filter(n=>J.parts[n]),PANELS=['doorL','doorR','sideL','sideR','wingFL','wingFR','wingBL','wingBR','bonnet','bumperF','bumperB'],W=DROP<0?'R':'L'; // W: the side next to the rock wall
+ const LOOSE=['roof','doorL','doorR','bumperF','bumperB','bonnet','wingFL','wingFR','wingBL','wingBR','frame'],BAGS=['bag0','bag1','bag2','bag3','bag4'].filter(n=>J.parts[n]),PANELS=['doorL','doorR','sideL','sideR','wingFL','wingFR','wingBL','wingBR','bonnet','bumperF','bumperB'];
  const ready={};for(const n in J.parts){if(n==='ropes'||n[0]==='b'&&n[1]==='a')continue;const p=J.parts[n];ready[n]=[p,PANELS.includes(n)?p.map(r=>crumple(r,.07,.3)):p,p.map(r=>crumple(r,n==='core'?.17:.24,.34))]}
  for(const n of BAGS.length?['ropes',...BAGS]:[])ready[n]=[J.parts[n]];
  const level={},gone={};let dirty=false;
@@ -120,11 +133,11 @@ const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math
   for(const[sw,k]of[[rocks,.5],[shards,.3]]){if(!sw.m.visible)continue;sw.list.forEach((a,i)=>{if(a.on){if(a.t<6)fly(a,dt,a.size*k,.35);sc.set(a.size,a.size*(sw===shards?.35:.8),a.size)}else sc.set(0,0,0);sw.m.setMatrixAt(i,mt.compose(a.p,a.q,sc))});sw.m.instanceMatrix.needsUpdate=true}}
  function smokeStep(dt){for(const o of puffs){if(!o.visible)continue;o.age+=dt;const k=o.age/o.life;if(k>=1){o.visible=false;continue}o.v.multiplyScalar(Math.exp(-dt*(o.smoke?.4:1.8)));o.position.addScaledVector(o.v,dt);o.scale.setScalar(o.size*(.5+k*o.grow));o.material.opacity=o.top*Math.min(1,k*8)*(1-k)}}
  // ---------- phases: tip, tumble, rest (two seconds), fade ----------
- let lipTo=0,from=0;const fade=$('fade');let puffT=0;
+ let lipTo=0;const fade=$('fade');let puffT=0;
  const api={get from(){return from},get phase(){return phase},get hits(){return hits},get gone(){return gone},get level(){return level},pos,vel,get held(){return held},ground,
   // o: where it leaves the road, and its speed along the road and towards the drop
   start(o){phase='tip';t=still=hits=held=settle=scrape=0;lastBig=-9;engine=true;J.updateMatrixWorld();q.copy(J.quaternion);pos.copy(COM).applyQuaternion(q).add(J.position);
-   const p=at(o.s),c=Math.sin(p.g);from=o.s;st.s=o.s;lip=rightEdge(o.s)+.08;lipTo=Math.min(lip,o.l+.12); // the edge crumbles away under it
+   const p=at(o.s),c=Math.sin(p.g);from=o.s;st.s=o.s;cols.clear();turns=inTurns(o.s)||sheer(o.s)<.8;if(turns)survey(p.x,p.z);lip=rightEdge(o.s)+.08;lipTo=Math.min(lip,o.l+.12); // the edge crumbles away under it
    // it leaves with the speed and direction it had
    const out=w1.set(-Math.cos(p.th)*DROP,0,Math.sin(p.th)*DROP);vel.set(Math.sin(p.th)*o.vs,o.vs*c,Math.cos(p.th)*o.vs).addScaledVector(out,o.vl+.55);ang.set(Math.sin(p.th),0,Math.cos(p.th)).multiplyScalar(.62*DROP);
    BALLS.forEach((b,i)=>{b.off=false;b.hit=-9;b.wheel=i<4;if(i<4)b.r=.44});for(const b of J.beams)b.visible=false;hideRiders();document.body.classList.add('falling');
@@ -140,8 +153,8 @@ const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math
   smokeStep,
   reset(){phase='';for(const k in gone)delete gone[k];for(const k in level)level[k]=0;if(mine)WEAR.value.set(0,0,0,0);hits=0;rebuild();J.dark=false;for(const o of[...J.panes,...J.plates,...J.lamps,...J.glow,...J.beams,...J.wheels,...J.riders,J.spare,J.flag])o.visible=true;for(const it of items){it.on=false;it.o.visible=false}items.length=0;for(const sw of[rocks,shards]){sw.m.visible=false;for(const a of sw.list)a.on=false}for(const o of puffs)o.visible=false;document.body.classList.remove('falling');fade.style.opacity=0;sound.silence();chip=knock[0]=knock[1]=0},
   // ---------- small damage while driving: looks only ----------
-  bump(kind,k){const w=WEAR.value;if(kind==='wall'){w.x=Math.min(1,w.x+.22+k*.12);knock[0]++;dent('wingF'+W,1);if(knock[0]>1||k>1.4)dent('door'+W,1);if(knock[0]>2||k>2)dent('side'+W,1);if(knock[0]>3)dent('wingB'+W,1);if(k>1.8){w.y=Math.min(1,w.y+.3);dent('bumperF',1)}cloudAt(S+1.2,leftEdge(S)+.15,.6,3);sound.crunch(.12+Math.min(.3,k*.1))}
-   else if(kind==='scrape')w.x=Math.min(.85,w.x+k*.1);
+  bump(kind,k){const w=WEAR.value;if(kind==='wall'||kind==='outer'){const W=kind==='wall'?DROP<0?'R':'L':DROP<0?'L':'R',c=W==='R'?'x':'w',edge=kind==='wall'?leftEdge(S)+.15:rightEdge(S)-.15;w[c]=Math.min(1,w[c]+.22+k*.12);knock[0]++;dent('wingF'+W,1);if(knock[0]>1||k>1.4)dent('door'+W,1);if(knock[0]>2||k>2)dent('side'+W,1);if(knock[0]>3)dent('wingB'+W,1);if(k>1.8){w.y=Math.min(1,w.y+.3);dent('bumperF',1)}cloudAt(S+1.2,edge,.6,3);sound.crunch(.12+Math.min(.3,k*.1))}
+   else if(kind==='scrape'){const c=DROP<0?'x':'w';w[c]=Math.min(.85,w[c]+k*.1)}
    else if(kind==='nose'){w.y=Math.min(1,w.y+.4);dent('bumperF',1);dent('bonnet',1);sound.crunch(.3)}
    else if(kind==='stones'){chip+=k;if(chip>1){chip=0;knock[1]++;w.z=Math.min(1,w.z+.2);if(knock[1]>2)dent('wingF'+(R()<.5?'L':'R'),1);if(knock[1]>4)dent('door'+(R()<.5?'L':'R'),1);sound.clank(.12)}}
    if(dirty)rebuild()},
