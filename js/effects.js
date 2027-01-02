@@ -40,6 +40,10 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
   bushes_rustle:[4,()=>{const L=rnd(.5,1.1),d=sec(L+.1);for(let k=0;k<170;k++){const t=R()*L,e=Math.sin(Math.PI*t/L)**1.5;crack(d,t,rnd(1800,3600),rnd(.0008,.003),e*(.2+R()**3))}return level(d,.5)}],
   // the frame giving a low wooden groan as it twists
   chassis_creak:[5,()=>{const L=rnd(.3,.6),d=sec(L+.1),f0=rnd(20,30),f1=rnd(32,48);for(let t=.01;t<L;){const u=t/L,k=Math.sin(Math.PI*u)*rnd(.6,1);crack(d,t,rnd(230,290),.009,k*2);crack(d,t,rnd(600,800),.003,k*.6);t+=1/((f0+(f1-f0)*u)*rnd(.93,1.07))}return level(d,.6)}],
+  // the wooden bridge. A plank knocking as a wheel rolls over it, the logs groaning, and a plank snapping
+  plank_knock:[6,()=>{const d=sec(.22);crack(d,0,rnd(150,230),.022,2.6);crack(d,.002,rnd(420,640),.007,1.5);if(R()<.6)crack(d,rnd(.03,.07),rnd(200,320),.014,1);return level(d,.7,1.3)}],
+  wood_creak:[5,()=>{const L=rnd(.5,1),d=sec(L+.1),f0=rnd(16,24),f1=rnd(26,40);for(let t=.01;t<L;){const u=t/L,k=Math.sin(Math.PI*u)*rnd(.5,1);crack(d,t,rnd(330,430),.008,k*2);crack(d,t,rnd(850,1200),.003,k*.8);t+=1/((f0+(f1-f0)*u)*rnd(.9,1.1))}return level(d,.65)}],
+  plank_snap:[4,()=>{const d=sec(.9);crack(d,0,rnd(1700,2600),.004,3);crack(d,0,rnd(380,560),.02,3.2);crack(d,.004,rnd(130,190),.035,2.4);let t=.02;for(let i=0;i<14;i++){crack(d,t,rnd(900,2600),rnd(.002,.006),rnd(.4,1.5)*(1-i/16));t+=rnd(.006,.03)}crack(d,rnd(.4,.7),rnd(250,400),.02,.5);return level(d,.95,1.8)}],
   // body panels folding: a deep blow, a crumple of many small buckles, and a rattle after it
   impact_big:[4,()=>{const d=sec(1.5);ring(d,0,rnd(42,56),.12,2.6,420);ring(d,0,rnd(88,120),.07,2,260);for(let k=0;k<130;k++){const t=R()**2*.42,a=(1-t/.5)*(.2+R());ring(d,t,rnd(160,900),rnd(.006,.022),a*.55,50);if(R()<.35)ring(d,t,rnd(1100,2600),rnd(.002,.007),a*.3,24)}for(const f of[213,367,551,923])ring(d,.01,f*rnd(.9,1.1),rnd(.06,.16),.45,60);for(let k=0;k<14;k++)ring(d,rnd(.35,1.2),rnd(500,1900),rnd(.006,.02),.22*R(),20);return level(d,.95,2.2)}],
   impact_small:[4,()=>{const d=sec(.8);ring(d,0,rnd(80,130),.04,1.2,180);for(let k=0;k<26;k++){const t=R()**2*.16;ring(d,t,rnd(260,1200),rnd(.005,.02),(1-t*5)*.5*R(),36)}const f=rnd(380,760);ring(d,.004,f,.06,.4,30);ring(d,.004,f*1.62,.04,.25,24);return level(d,.8,1.5)}],
@@ -49,7 +53,7 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
  const work=()=>{const j=jobs.shift();if(!j)return;data[j[0]]=j[1]();setTimeout(work,25)};setTimeout(work,900);
  const get=n=>{if(buf[n]||!data[n])return buf[n];const b=ac.createBuffer(1,data[n].length,SR);b.copyToChannel(data[n],0);return buf[n]=b};
  // ---------- playing ----------
- let air,airCut,cab,hush,ready=false,last={},loops={},clock=0,inside=0,ping=.5,creak=1,wasRoll=0,leaf=5,rock=.25,hornS=null,still=0,passed=false,grindTo=0,dead=false;
+ let air,airCut,cab,hush,ready=false,last={},loops={},clock=0,inside=0,ping=.5,creak=1,wasRoll=0,leaf=5,rock=.25,hornS=null,still=0,passed=false,grindTo=0,dead=false,knocks=0,groan=.4;
  // air: outside the jeep, muffled from the driver's seat. cab: the jeep's own body, closer when you sit in it. hush: silence after a wreck
  function setup(){ready=true;hush=ac.createGain();hush.connect(mix.effects);airCut=ac.createBiquadFilter();airCut.type='lowpass';airCut.frequency.value=16000;airCut.Q.value=.3;air=ac.createGain();air.connect(airCut);airCut.connect(hush);cab=ac.createGain();cab.connect(hush);
   for(const n in SOUNDS)if(JOBS[n]||SHOTS[n.replace(/_\d+$/,'')])decode(n).then(b=>{buf[n]=b;if(loops[n]){loops[n].s.stop();delete loops[n]}}).catch(()=>{})}
@@ -67,10 +71,12 @@ const effects=(()=>{const SR=24000,TAU=Math.PI*2,R=Math.random,data={},buf={},rn
    inside+=((view==='driver'&&!falling?1:0)-inside)*(1-Math.exp(-dt*6));set(airCut.frequency,16000*Math.pow(.055,inside));set(cab.gain,.55+inside*.55);
    if(!live&&hornS)this.horn(false);
    // tyres
-   const stony=live&&onStones(S)?1:0,fast=ease(1.5,6,sp);
-   const brink=live?Math.max(slip?1:0,ease(.05,.7,danger)):0;loop('gravel_edge',brink*ease(.05,.8,sp)*.8,.85+sp*.03);
-   loop('gravel_slow',ease(.05,1.6,sp)*(1-fast*.75)*(1-brink*.6)*(.6+stony*.15),.8+sp*.035);loop('gravel_fast',fast*(.5+stony*.18),.84+sp*.018);
-   ping-=dt*sp*(.05+stony*.3);if(ping<0){ping=.25+R()*1.3;shot('stone_ping',(.08+R()*R()*.26)*(.6+fast*.6),1,cab)}
+   const wooden=live&&onBridge(S),soft=wooden?0:1,stony=live&&onStones(S)?1:0,fast=ease(1.5,6,sp);
+   // over the planks: a knock for every second one, and groans that come closer together as the strain grows
+   if(wooden){knocks+=sp*dt;if(knocks>.58){knocks-=.58;shot('plank_knock',.2+R()*.14+Math.min(.2,sp*.04),.95)}groan-=dt*(sp>.1?1+bridge.strain*3:.25);if(groan<0){groan=.9+R()*1.1;shot('wood_creak',.3+R()*.15+Math.min(.3,bridge.strain*.3))}}
+   const brink=live&&!wooden?Math.max(slip?1:0,ease(.05,.7,danger)):0;loop('gravel_edge',brink*ease(.05,.8,sp)*.8,.85+sp*.03);
+   loop('gravel_slow',soft*ease(.05,1.6,sp)*(1-fast*.75)*(1-brink*.6)*(.6+stony*.15),.8+sp*.035);loop('gravel_fast',soft*fast*(.5+stony*.18),.84+sp*.018);
+   ping-=soft*dt*sp*(.05+stony*.3);if(ping<0){ping=.25+R()*1.3;shot('stone_ping',(.08+R()*R()*.26)*(.6+fast*.6),1,cab)}
    // rocks break away from the edge, more often the further over you are
    rock-=dt*brink*(sp>.1||slip?1:0)*(slip?1.5:1);if(rock<0){rock=.9+R()*1.5;shot('rock_fall',.5+R()*.3,.92)}if(!brink)rock=Math.min(rock,.25);
    // brakes: a dull rub when cool, a squeal that grows as they heat up

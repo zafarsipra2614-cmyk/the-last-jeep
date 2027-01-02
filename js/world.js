@@ -52,8 +52,8 @@ function beside(s,wall,ext,t,l,h){if(!inTurns(s))return[l,h];const sg=wall?-1:1,
 const faces=[]; // every strip, for the height map that falls use (crash.js)
 function strip(points,material,size,step,facet){const n=points.length,CH=60;
  // chunks also end where the sides change places, so each is built with one side for the drop
- const ends=[-36,...MAP.flips];for(let s=-36+CH;s<N-42;s+=CH)ends.push(s);ends.push(N-42);ends.sort((a,b)=>a-b);const want=step;
- for(let c=1;c<ends.length;c++){const s0=ends[c-1],len=ends[c]-s0,rows=[],cnt=Math.max(1,Math.round(len/want));if(len<.5)continue;step=len/cnt;DROP=sideAt(s0+len/2);const flat=facet&&(inTurns(s0+len/2)||sheer(s0+len/2)<.7); // flat: the picture is laid on from above, or from the side on steep faces, so it does not fan out in bends
+ const ends=[-36,...MAP.flips,BRIDGE.from,BRIDGE.to];for(let s=-36+CH;s<N-42;s+=CH)ends.push(s);ends.push(N-42);ends.sort((a,b)=>a-b);const want=step;
+ for(let c=1;c<ends.length;c++){const s0=ends[c-1],len=ends[c]-s0,rows=[],cnt=Math.max(1,Math.round(len/want));if(len<.5||(onBridge(s0+len/2)&&(material===roadMat||material===wallMat)))continue;step=len/cnt;DROP=sideAt(s0+len/2);const flat=facet&&(inTurns(s0+len/2)||sheer(s0+len/2)<.7); // flat: the picture is laid on from above, or from the side on steep faces, so it does not fan out in bends
   for(let q=0;q<=cnt;q++){const s=s0+q*step;let along=0,last=null;rows.push(points.map(f=>{const[l,h,b,w]=f(s);if(last)along+=Math.hypot(l-last[0],h-last[1]);last=[l,h];const p=world(s,l,h);return{p,u:s/size,v:along/size,b,w,g:gravelAt(s)}}))}
   const pos=[],uv=[],col=[],scr=[],idx=[],vert=q=>{scr.push(q.g);pos.push(q.p.x,q.p.y,q.p.z);uv.push(q.u,q.v);col.push(q.b*(1+q.w*.05),q.b,q.b*(1-q.w*.09))};
   if(facet)for(let r=1;r<rows.length;r++)for(let k=0;k<n-1;k++){const a=rows[r-1][k],b=rows[r][k],c=rows[r-1][k+1],d=rows[r][k+1];let U;if(flat){const e=new THREE.Vector3().subVectors(d.p,a.p).cross(new THREE.Vector3().subVectors(c.p,b.p)).normalize();U=Math.abs(e.y)>.62?q=>[q.x,q.z]:Math.abs(e.x)>Math.abs(e.z)?q=>[q.z,q.y]:q=>[q.x,q.y]}
@@ -68,12 +68,12 @@ strip([[0,.62,.03],[.1,.8,.05],[.17,.66,.0],[.3,.62,.0],[.38,.9,.05],[.5,1.02,.0
 const OVER=ROUTE.overhangs,overhang=s=>OVER.reduce((m,[p,a])=>Math.max(m,a*ease(15,4,Math.abs(s-p))),0);
 const WALL=[0,.7,1.6,2.8,4.2,6,8.2,10.5,13,16,20,25,31,38,46];
 strip(WALL.map((h,k)=>s=>{const e=leftEdge(s),jut=rocky(s/5,h/3.6+20),big=noise(s/21,h/15+7),o=overhang(s)*ease(4.5,8.5,h)*ease(27,12,h);
- return[...beside(s,true,52,k/(WALL.length-1),Math.min(e+(h>4?9:k?-.05:0),e-h*(.26+(1-sheer(s))*.75)-Math.max(0,h-11)*.34-(k?.2+jut*Math.min(1.7,.3+h*.2)+big*Math.min(3.4,h*.22):0)+o*(h*.26+3.1+jut*1.2)),h+(k?noise(s/2.4,h+50)*Math.min(1,h*.24)-o*.6:0)),((k===0?.5:k===1?.74:.96)+jut*.2)*(1-o*.25),.2+big*.6]}),rockMat,7,1.7,true);
+ return[...beside(s,true,52,k/(WALL.length-1),-gap(s)*2*ease(14,5,h)+Math.min(e+(h>4?9:k?-.05:0),e-h*(.26+(1-sheer(s))*.75)-Math.max(0,h-11)*.34-(k?.2+jut*Math.min(1.7,.3+h*.2)+big*Math.min(3.4,h*.22):0)+o*(h*.26+3.1+jut*1.2)),h+(k?noise(s/2.4,h+50)*Math.min(1,h*.24)-o*.6:0)),((k===0?.5:k===1?.74:.96)+jut*.2)*(1-o*.25),.2+big*.6]}),rockMat,7,1.7,true);
 // the drop: a little dry-stone wall where the road was built out, bare rock elsewhere, then almost sheer into the gorge
 const wallH=s=>(.45+1.5*ease(-.05,.45,noise(s/26,31)))*(1-.75*bench(s));
 strip([[0,-.05,.5],[.05,.5,.42],[.12,1,.28]].map(([o,f,b])=>s=>[rightEdge(s)+.03+o,o?-f*wallH(s):-.05,b,.2+.4*noise(s/13,2)]),wallMat,2.6,2,false);
 const CLIFF=[0,1.2,2.8,5,8,12,17,24,34,48,68],cliffPoint=(d,k)=>s=>{const top=.45+1.5*ease(-.05,.45,noise(s/26,31)),j=rocky(s/5+40,d/4),big=noise(s/19+5,d/16);
- return[...beside(s,false,68*(1.3-sheer(s)),k/(CLIFF.length-1),rightEdge(s)+.12+d*(.30+(1-sheer(s)))+(k?Math.max(-.22*d-.1,j*Math.min(2.4,.4+d*.22)+big*Math.min(4,d*.22)):0),-top-d+(k?noise(s/2.6,d+80)*Math.min(1.2,d*.25):.1)),.9+j*.24,.35+big*.6]};
+ return[...beside(s,false,68*(1.3-sheer(s)),k/(CLIFF.length-1),-gap(s)*(half(s)*2+2.1)*ease(40,16,d)+rightEdge(s)+.12+d*(.30+(1-sheer(s)))+(k?Math.max(-.22*d-.1,j*Math.min(2.4,.4+d*.22)+big*Math.min(4,d*.22)):0),-top*(1-gap(s))-d+(k?noise(s/2.6,d+80)*Math.min(1.2,d*.25):.1)),.9+j*.24,.35+big*.6]};
 strip(CLIFF.map(cliffPoint),rockMat,7,1.7,true);
 // The valley and mountains are the real ones, from Copernicus satellite heights (see realmap.js). Close to the road they
 // are blended into the hand-built rock faces, because 30 m satellite samples round off the cliffs.
@@ -188,7 +188,8 @@ for(let s=0;s<N-50;s+=.62){DROP=sideAt(s);const wild=ease(1770,1900,s),open=!inT
  // big stones on both sides in the middle of each hairpin
  for(const f of MAP.flips)for(let s=f-10;s<=f+10;s+=.95+rnd()*.35)for(const d of[-1,1]){DROP=sideAt(s);const r=.3+rnd()*.17;kerb.push([world(s,d*(half(s)+.2+rnd()*.1),r*.55),r*1.1,r*(.9+rnd()*.5),r*1.25,s])}
  DROP=sideAt(0)}
-many(stone,stoneMat,loose,greys);many(stone,stoneMat,rubble,greys);many(stone,stoneMat,kerb,greys);
+const solid=a=>a.filter(q=>q[4]<BRIDGE.from-.2||q[4]>BRIDGE.to+.2); // nothing lies on the bridge
+many(stone,stoneMat,solid(loose),greys);many(stone,stoneMat,solid(rubble),greys);many(stone,stoneMat,solid(kerb),greys);
 const bush=new THREE.IcosahedronGeometry(1,1);{const p=bush.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.55+.75*h2(Math.round(x*40)+Math.round(y*40)*7,Math.round(z*40));p.setXYZ(i,x*k,y*k,z*k)}bush.computeVertexNormals()}
 many(bush,surface({roughness:.9},{sss:.35,glow:'#c8e070',rim:.06}),bushes,c=>c.setHSL(.085+rnd()*.11,.28,.2+rnd()*.1).convertSRGBToLinear());
 // dry grass: fans of thin blades along both sides of the track
@@ -202,12 +203,15 @@ many(bush,surface({roughness:.9},{sss:.35,glow:'#c8e070',rim:.06}),bushes,c=>c.s
 // ---------- sharp rocks on the road: darker and pointed, so they can be told from the harmless stones ----------
 {const g=new THREE.OctahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.72+.5*h2(Math.round(x*9)+Math.round(y*9)*5,Math.round(z*9));p.setXYZ(i,x*k,(y>0?y*1.25:y*.6)*k,z*k)}g.computeVertexNormals();
  many(g,surface({flatShading:true},{map:'rock'}),ROUTE.rocks.map(([s,l,r])=>{DROP=sideAt(s);return[world(s,l,r*.25),r*1.25,r*1.35,r*1.15,s]}),c=>{const b=.5+rnd()*.12;return c.setRGB(b,b*.95,b*.9)},300);DROP=sideAt(0)}
-// ---------- checkpoints: a stone cairn with a flag and a painted board on the rock side ----------
-{const k=kit(false),pole=new THREE.CylinderGeometry(.035,.045,2.7,7);k.put(pole,'#5a4030',0,1.35,0);k.box(.95,.5,.05,'#2f2a24',0,2.05,.04);
- const posts=k.geo(),board=t=>{const e=document.createElement('canvas');e.width=256;e.height=128;const x=e.getContext('2d');x.fillStyle='#e9dfc4';x.fillRect(0,0,256,128);x.strokeStyle='#0b6b38';x.lineWidth=12;x.strokeRect(6,6,244,116);x.fillStyle='#1d1a16';x.textAlign='center';x.textBaseline='middle';x.font='700 62px Arial Narrow,Arial,sans-serif';x.fillText(t,128,68);const q=new THREE.CanvasTexture(e);q.encoding=THREE.sRGBEncoding;return surface({map:q,roughness:.8})};
- for(const m of ROUTE.checkpoints){DROP=sideAt(m);const g=new THREE.Group(),l=leftEdge(m)+.18;g.position.copy(world(m,l,0));g.rotation.y=at(m).th+Math.PI;const face=add(new THREE.PlaneGeometry(.88,.44),board(m+' m'),new THREE.Vector3(0,2.05,.075),g);add(posts,surface({vertexColors:true}),null,g);face.castShadow=false;g.children[1].castShadow=true;scene.add(g);
-  const pile=[];for(const[d,h,r]of[[-.3,.14,.24],[.28,.13,.25],[0,.38,.22],[-.1,.58,.15]])pile.push([world(m+d,l,h),r*1.1,r*.8,r,m]);many(stone,stoneMat,pile,greys)}
- DROP=sideAt(0)}
+// ---------- signs: a painted board on a pole. lines: one or two lines of text ----------
+const signPost=(()=>{const k=kit(false);k.put(new THREE.CylinderGeometry(.035,.045,2.7,7),'#5a4030',0,1.35,0);k.box(.95,.5,.05,'#2f2a24',0,2.05,.04);const posts=k.geo();
+ const board=t=>{const e=document.createElement('canvas');e.width=256;e.height=128;const x=e.getContext('2d');x.fillStyle='#e9dfc4';x.fillRect(0,0,256,128);x.strokeStyle='#0b6b38';x.lineWidth=12;x.strokeRect(6,6,244,116);x.fillStyle='#1d1a16';x.textAlign='center';x.textBaseline='middle';
+  const two=t.length>1;x.font=`700 ${two?46:62}px Arial Narrow,Arial,sans-serif`;t.forEach((q,i)=>x.fillText(q,128,two?42+i*48:68));const q=new THREE.CanvasTexture(e);q.encoding=THREE.sRGBEncoding;return surface({map:q,roughness:.8})};
+ return(p,turn,lines)=>{const g=new THREE.Group();g.position.copy(p);g.rotation.y=turn;add(new THREE.PlaneGeometry(.88,.44),board(lines),new THREE.Vector3(0,2.05,.075),g);add(posts,surface({vertexColors:true}),null,g).castShadow=true;scene.add(g)}})();
+// checkpoints: a sign on the rock side, with a small cairn
+for(const m of ROUTE.checkpoints){DROP=sideAt(m);const l=leftEdge(m)+.18;signPost(world(m,l,0),at(m).th+Math.PI,[m+' m']);
+ many(stone,stoneMat,[[-.3,.14,.24],[.28,.13,.25],[0,.38,.22],[-.1,.58,.15]].map(([d,h,r])=>[world(m+d,l,h),r*1.1,r*.8,r,m]),greys)}
+DROP=sideAt(0);
 // The far mountains, Nanga Parbat (8,126 m) among them, also from real heights. Drawn back to front as a backdrop, with sun, snow and
 // haze worked out once here. They are shown at 1/20 size and distance, which looks identical and keeps depth precise.
 const peaks=new THREE.Group();scene.add(peaks);peaks.scale.setScalar(.05);

@@ -21,8 +21,11 @@ const turnAt=s=>{let d=1e9;for(const f of MAP.flips)d=Math.min(d,Math.abs(s-f));
 // The jeep is 1.93 m wide. JEEP is half its width against the wall. Hairpins are a little wider than the road before them
 const JEEP=.95,BAYHALF=ROUTE.bay.half-3,inBay=s=>s>BAY-BAYHALF&&s<BAY+BAYHALF;
 const widthAt=along(ROUTE.width),half=s=>widthAt(s)/2+.42*ease(24,9,turnAt(s)),sheer=along(ROUTE.sheer);
-const leftEdge=s=>-half(s)-ROUTE.boarding.depth*ease(ROUTE.boarding.half+6,ROUTE.boarding.half,Math.abs(s))-ROUTE.bay.depth*ease(ROUTE.bay.half+3,ROUTE.bay.half-4,Math.abs(s-BAY))-4.2*ease(END+1,END+7,s);
+const ledge_=(q,s)=>q.depth*ease(q.half+6,q.half,Math.abs(s-(q.at||0))); // extra room on the rock side
+const leftEdge=s=>-half(s)-ledge_(ROUTE.boarding,s)-ledge_(ROUTE.stop,s)-ROUTE.bay.depth*ease(ROUTE.bay.half+3,ROUTE.bay.half-4,Math.abs(s-BAY))-4.2*ease(END+1,END+7,s);
 const rightEdge=half;
+// the bridge. gap: 1 where there is nothing but the bridge, 0 on solid road
+const BRIDGE=ROUTE.bridge,onBridge=s=>s>BRIDGE.from&&s<BRIDGE.to,gap=s=>ease(BRIDGE.from-.2,BRIDGE.from+1.7,s)*ease(BRIDGE.to+.2,BRIDGE.to-1.7,s);
 const guarded=s=>turnAt(s)<9; // big stones stand along both sides in the middle of a hairpin: here the jeep bumps, it does not fall
 const within=list=>s=>list.some(([a,b])=>s>a&&s<b),onStones=within(ROUTE.stones);
 const gravelAt=s=>{let g=0;for(const[a,b]of ROUTE.gravel)g=Math.max(g,ease(a-25,a,s)*ease(b+12,b-12,s));return g};

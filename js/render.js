@@ -2,11 +2,16 @@
 const dust=Array.from({length:26},()=>{const p=sprite('#c9c0b2',0,1,1);p.age=9;return p});let di=0,dt0=0,spin=0,slipSpin=0; // slipSpin: extra turning of the back wheels when they spin on gravel
 function fx(dt,y){spin+=v*dt/.47;slipSpin+=spinning*(key.V?-1:1)*11*dt;me.wheels.forEach((w,i)=>{w.rotation.x=spin+(i%2?slipSpin:0)});for(const w of me.fronts)w.rotation.y=-steer*LOCK*DROP;me.steering.rim.rotation.z=steer*DROP*1.9;
  const bumpy=Math.min(1,Math.abs(v)/6);me.riders.forEach((r,i)=>{r.position.y=1.45+Math.sin(spin*1.7+i*2)*.04*bumpy;r.rotation.z=(-steer*.14*bumpy-danger*.16)*DROP});
- dt0+=dt;if(state==='drive'&&(Math.abs(v)>2||spinning>.25)&&dt0>.06){dt0=0;const p=dust[di++%dust.length];p.age=0;p.position.copy(world(S-1.7,L+(di%2?.72:-.72),.3))}
+ dt0+=dt;if(state==='drive'&&(Math.abs(v)>2||spinning>.25)&&dt0>.06&&!onBridge(S-1.7)){dt0=0;const p=dust[di++%dust.length];p.age=0;p.position.copy(world(S-1.7,L+(di%2?.72:-.72),.3))}
  for(const p of dust){p.age+=dt;const k=p.age/1.3;p.material.opacity=k<1?.45*(1-k):0;p.scale.setScalar(.6+k*2.4);p.position.y+=dt*.5}}
+// steam from the bonnet of a hot engine, thicker as it gets hotter
+const steam=Array.from({length:16},()=>{const p=sprite('#e9edf0',0,1,1);p.age=9;return p});let si=0,st0=0;
+function steaming(dt){const k=state==='drive'&&!fall?stalled?Math.max(.5,heat):ease(HEAT.warn-.03,1,heat):0;st0+=dt*(k?1+k*2.5:0);
+ if(k&&st0>.28){st0=0;const p=steam[si++%steam.length];p.age=0;p.k=.25+k*.45;p.position.copy(world(S+1.35+Math.random()*.3,L+(Math.random()-.5)*.9,1.25))}
+ for(const p of steam){p.age+=dt;const q=p.age/1.9;p.visible=q<1;if(q>=1)continue;p.material.opacity=p.k*Math.min(1,q*6)*(1-q);p.scale.setScalar(.35+q*1.9);p.position.y+=dt*(1.5-q*.6)}}
 const debris=Array.from({length:18},()=>{const m=add(stone,mat('#a39c94'));m.visible=false;m.age=9;return m});let dn=0,dc=0,look=0;
 function tension(dt){const live=state==='drive'&&!fall,d=live?Math.max(danger,slip?1:0):0;look+=(d-look)*Math.min(1,dt*3);
- dc+=dt;if(live&&d>.35&&Math.abs(v)>.4&&dc>.07){dc=0;const m=debris[dn++%debris.length];m.age=0;m.visible=true;m.position.copy(world(S+Math.random()*3-1,rightEdge(S)+Math.random()*.15,-.05));m.scale.setScalar(.04+Math.random()*Math.random()*.2);m.out=at(S).th;m.vy=0}
+ dc+=dt;if(live&&d>.35&&Math.abs(v)>.4&&dc>.07&&!onBridge(S)){dc=0;const m=debris[dn++%debris.length];m.age=0;m.visible=true;m.position.copy(world(S+Math.random()*3-1,rightEdge(S)+Math.random()*.15,-.05));m.scale.setScalar(.04+Math.random()*Math.random()*.2);m.out=at(S).th;m.vy=0}
  for(const m of debris){if(!m.visible)continue;m.age+=dt;m.vy-=14*dt;m.position.y+=m.vy*dt;m.position.x-=Math.cos(m.out)*1.6*DROP*dt;m.position.z+=Math.sin(m.out)*1.6*DROP*dt;m.rotation.x+=dt*7;if(m.age>4.5)m.visible=false}
  const braking=!!key.B||(!!key.V&&v>.1)||(!!key.G&&v<-.1),reversing=v<-.1||(!!key.V&&v<=.1);
  for(const[a,b]of me.brake){a.color.set(braking?'#ff2a18':'#5a1512').convertSRGBToLinear().multiplyScalar(braking?9:1);b.opacity=braking?.45:0}
@@ -22,7 +27,7 @@ function suspension(dt){if(!dt)return;const stony=onStones(S)?.062:.02,g=Math.mi
  for(let n=Math.ceil(dt/.012),q=dt/n;n--;){ride.vp+=((-ride.acc*.011+(r-f)*.55-ride.pitch)*130-ride.vp*9)*q;ride.vr+=((turn*.012+(c-a)*.6-ride.roll)*110-ride.vr*7)*q;ride.vl+=(((f+r)*.75-ride.lift)*150-ride.vl*9)*q;ride.pitch+=ride.vp*q;ride.roll+=ride.vr*q;ride.lift+=ride.vl*q}
  me.body.rotation.set(ride.pitch,0,ride.roll);me.body.position.y=ride.lift}
 let fear=0,flap=0,tilt=0;
-function render(dt){tension(dt);const here=at(S),th=here.th,y=th-psi*DROP;fx(dt,y);suspension(dt);flap+=dt;
+function render(dt){tension(dt);steaming(dt);bridge.update(dt);const here=at(S),th=here.th,y=th-psi*DROP;fx(dt,y);suspension(dt);flap+=dt;
  for(const j of[me,other]){const p=j.flag.geometry.attributes.position;if(j===me)for(let i=0;i<p.count;i++){const k=-p.getX(i)/.42;p.setZ(i,Math.sin(k*7-flap*13)*.05*k)}p.needsUpdate=true}
  // headlamp glare only when looking into the lamps
  for(const j of[me,other]){const e=j.matrixWorld.elements,a=((cam.position.x-j.position.x)*e[8]+(cam.position.z-j.position.z)*e[10])/Math.max(1,j.position.distanceTo(cam.position));for(const q of j.glow){q.visible=a>0&&!j.dark&&!(j===me&&fall);q.material.opacity=.5*a}}

@@ -9,7 +9,7 @@ const results=(()=>{const KEY='jeep-best';let best={};
 // Keeps the last checkpoint on this device, with the clock, so the drive can be carried on another day. Finishing the drive clears it.
 const progress=(()=>{const KEY='jeep-drive';let save=null;
  try{const q=JSON.parse(localStorage.getItem(KEY)||'null'),num=n=>Number.isFinite(n)&&n>=0;
-  if(q&&q.road===ROUTE.id&&ROUTE.checkpoints.includes(q.at)&&num(q.drive)&&num(q.extra)&&num(q.scrapes)&&num(q.falls)&&(q.at<ROUTE.clockOut||q.run&&q.run.time>0))save=q}catch(e){}
- hub.on('checkpoint',m=>{save=Object.assign({road:ROUTE.id,at:m},runTimer.state);try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}});
+  if(q&&q.road===ROUTE.id&&ROUTE.checkpoints.includes(q.at)&&num(q.drive)&&num(q.extra)&&num(q.scrapes)&&num(q.falls)&&num(q.tip||0)&&(q.at<ROUTE.clockOut||q.run&&q.run.time>0))save=q}catch(e){}
+ hub.on('checkpoint',m=>{save=Object.assign({road:ROUTE.id,at:m,tip:deal.won},runTimer.state);try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}});
  hub.on('finish',()=>{save=null;try{localStorage.removeItem(KEY)}catch(e){}});
  return{get save(){return save}}})();

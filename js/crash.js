@@ -4,7 +4,7 @@
 // One of these is made for your jeep and one for the oncoming jeep. J: the jeep it breaks. mine: whether that is yours
 const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),R=Math.random,rs=()=>R()*2-1;
  // ---------- the ground, as solid shapes: road slab, cliff face, valley ----------
- const STEP=60/35,cols=new Map();let lip=0,from=0,turns=false; // turns: falling among hairpin legs, where the ground is the hillside from track.js
+ const STEP=60/35,cols=new Map();let lip=0,from=0,turns=false,through=false; // turns: falling among hairpin legs, where the ground is the hillside from track.js
  const column=i=>{let c=cols.get(i);if(!c)cols.set(i,c=CLIFF.map((d,k)=>cliffPoint(d,k)(-36+i*STEP)));return c};
  const colAt=(c,h)=>{if(h>=c[0][1])return c[0][0];for(let k=1;k<c.length;k++)if(h>=c[k][1]){const a=c[k-1],b=c[k];return a[0]+(b[0]-a[0])*(a[1]-h)/Math.max(.05,a[1]-b[1])}const e=c[c.length-1];return e[0]+(e[1]-h)*.3};
  const cliffAt=(s,h)=>{const q=(clamp(s,-30,N-50)+36)/STEP,i=Math.floor(q),f=q-i;return colAt(column(i),h)*(1-f)+colAt(column(i+1),h)*f};
@@ -28,7 +28,7 @@ const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math
   function ground(x,y,z,st,n){if(turns){const h=hillAt(x,z);if(y-h>2.5){n.set(0,1,0);return h-y}
     const e=.4;n.set(hillAt(x-e,z)-hillAt(x+e,z),2*e,hillAt(x,z-e)-hillAt(x,z+e)).normalize();return(h-y)*n.y}
    place(x,z,st);const h=y-st.y;let pen=-1;
-  if(h<.5&&st.l<30&&!st.off){const top=h>-.45,edge=top?lip:Math.min(cliffAt(st.s,h),lip+(-h-.45)*1.2),side=edge-st.l;
+  if(h<.5&&st.l<30&&!st.off){const top=h>-.45&&!(through&&onBridge(st.s)),edge=top?lip:Math.min(cliffAt(st.s,h),lip+(-h-.45)*1.2),side=edge-st.l;
    if(side>0||h<0){if(side>-1&&top&&-h<side){pen=-h;n.set(0,1,0)}else if(h<0){const c=Math.cos(st.th),s=Math.sin(st.th),a=top?0:cliffAt(st.s+.8,h)-cliffAt(st.s-.8,h);nA.set(-c*DROP,.3,s*DROP).addScaledVector(nB.set(s,0,c),-clamp(a/1.6,-1,1)).normalize();pen=side*.9;n.copy(nA)}}}
   if(st.l>3||st.off){let g;if(st.l<16&&!st.off){const k=sheer(st.s);g=st.y+cliff(st.l,k);const m=Math.min(.95,.62+k*.33);nB.set(-Math.cos(st.th)*DROP*m,1,Math.sin(st.th)*DROP*m).normalize()}else g=land(x,z,nB);const q=(g-y)*nB.y;if(q>pen){pen=q;n.copy(nB)}}
   return pen}
@@ -136,10 +136,11 @@ const makeCrash=(J,mine)=>{const V3=THREE.Vector3,clamp=(x,a,b)=>Math.max(a,Math
  let lipTo=0;const fade=$('fade');let puffT=0;
  const api={get from(){return from},get phase(){return phase},get hits(){return hits},get gone(){return gone},get level(){return level},pos,vel,get held(){return held},ground,
   // o: where it leaves the road, and its speed along the road and towards the drop
-  start(o){phase='tip';t=still=hits=held=settle=scrape=0;lastBig=-9;engine=true;J.updateMatrixWorld();q.copy(J.quaternion);pos.copy(COM).applyQuaternion(q).add(J.position);
-   const p=at(o.s),c=Math.sin(p.g);from=o.s;st.s=o.s;cols.clear();turns=inTurns(o.s)||sheer(o.s)<.8;if(turns)survey(p.x,p.z);lip=rightEdge(o.s)+.08;lipTo=Math.min(lip,o.l+.12); // the edge crumbles away under it
+  start(o){phase='tip';through=!!o.through;t=still=hits=held=settle=scrape=0;lastBig=-9;engine=true;J.updateMatrixWorld();q.copy(J.quaternion);pos.copy(COM).applyQuaternion(q).add(J.position);
+   const p=at(o.s),c=Math.sin(p.g);from=o.s;st.s=o.s;cols.clear();turns=inTurns(o.s)||sheer(o.s)<.8;if(turns)survey(p.x,p.z);lip=rightEdge(o.s)+.08;lipTo=through?lip:Math.min(lip,o.l+.12); // the edge crumbles away under it
    // it leaves with the speed and direction it had
-   const out=w1.set(-Math.cos(p.th)*DROP,0,Math.sin(p.th)*DROP);vel.set(Math.sin(p.th)*o.vs,o.vs*c,Math.cos(p.th)*o.vs).addScaledVector(out,o.vl+.55);ang.set(Math.sin(p.th),0,Math.cos(p.th)).multiplyScalar(.62*DROP);
+   const out=w1.set(-Math.cos(p.th)*DROP,0,Math.sin(p.th)*DROP);vel.set(Math.sin(p.th)*o.vs,o.vs*c,Math.cos(p.th)*o.vs).addScaledVector(out,o.vl+(through?.9:.55));ang.set(Math.sin(p.th),0,Math.cos(p.th)).multiplyScalar((through?.2:.62)*DROP);
+   if(through)ang.addScaledVector(w2.set(Math.cos(p.th),0,-Math.sin(p.th)),.75); // nose first through the planks
    BALLS.forEach((b,i)=>{b.off=false;b.hit=-9;b.wheel=i<4;if(i<4)b.r=.44});for(const b of J.beams)b.visible=false;hideRiders();document.body.classList.add('falling');
    w1.copy(world(o.s,rightEdge(o.s),-.2));toss(rocks,w1.clone(),12,.2,1.2,vel);cloud(w1.clone(),5,1.3,1.2);shotReset=true},
   step(dt){for(let n=Math.max(1,Math.ceil(dt/.0084)),h=dt/n;n--;){if(phase!=='rest'&&phase!=='fade')sub(h);else t+=h}looseStep(dt);if(dirty)rebuild();

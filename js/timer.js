@@ -1,7 +1,7 @@
 // The run timer. It only listens to the noticeboard (js/events.js) and knows nothing about driving.
 // The clock starts when the jeep first rolls, runs on through falls and restarts from a checkpoint, and stops at 1800 m.
 // It counts game time, so a menu, a pause or a hidden page does not run it on.
-const GAME_VERSION='0.9.0';
+const GAME_VERSION='0.10.0';
 const runTimer=(()=>{const PENALTY={wall:2,bumper:2}; // seconds added for each scrape
  let drive=0,extra=0,scrapes=0,falls=0,on=false,single=true,run=null; // single: driven in one sitting. run: the result, once the clock has stopped
  hub.on('start',()=>{drive=extra=scrapes=falls=0;on=false;single=true;run=null});
